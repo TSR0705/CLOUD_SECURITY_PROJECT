@@ -7,6 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   resolve: {
     alias: {
+      '@': path.resolve(__dirname, 'apps/dashboard/src'),
       '@sug/shared/config': path.resolve(__dirname, 'packages/shared/src/config.ts'),
       '@sug/shared/jobs': path.resolve(__dirname, 'packages/shared/src/jobs.ts'),
       '@sug/shared': path.resolve(__dirname, 'packages/shared/src/index.ts'),
@@ -31,6 +32,11 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
     },
-    include: ['tests/**/*.test.ts', 'packages/**/*.test.ts', 'services/**/*.test.ts'],
+    include: [
+      'tests/**/*.test.ts',
+      'packages/**/*.test.ts',
+      'services/**/*.test.ts',
+      'apps/**/*.test.{ts,tsx}',
+    ],
   },
 });

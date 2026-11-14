@@ -54,3 +54,5 @@ pnpm-debug.log*
 tmp/
 temp/
 scratch/
+.agents/
+agents/
