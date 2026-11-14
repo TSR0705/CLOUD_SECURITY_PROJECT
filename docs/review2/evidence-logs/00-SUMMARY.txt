@@ -1,0 +1,22 @@
+﻿SUG Review 2 evidence run  started=2026-11-06T11:23:49.4037775+05:30  host=TSR-LAPTOP
+01-git-head                  exit=0       0.2s  git rev-parse HEAD && git branch --show-current && git log -3 --oneline && git status --short
+02-toolchain                 exit=0       0.3s  node -v && corepack pnpm -v && docker version --format "client={{.Client.Version}} server={{.Server.Version}}"
+03-compose-up                exit=0       0.9s  docker compose --env-file .env -f infrastructure/docker/docker-compose.yml up -d --wait postgres localstack fake-gcs-server clamav
+04-s3-init                   exit=0       2.5s  docker compose --env-file .env -f infrastructure/docker/docker-compose.yml exec -T localstack sh /etc/localstack/init/ready.d/init-s3.sh
+05-db-migrate                exit=0       0.4s  corepack pnpm db:migrate
+06-scanner-up                exit=0       1.4s  docker compose --env-file .env -f infrastructure/docker/docker-compose.yml up -d --wait --wait-timeout 180 scanner
+07-compose-ps                exit=0       0.3s  docker compose --env-file .env -f infrastructure/docker/docker-compose.yml ps
+08-engine-versions           exit=0       0.5s  docker exec sug-clamav clamscan --version && docker exec sug-scanner yr --version && docker exec sug-postgres postgres --version
+09-health                    exit=0       0.1s  curl.exe -s http://127.0.0.1:4566/_localstack/health
+10-format-check              exit=1       4.3s  corepack pnpm format:check
+11-lint                      exit=1       3.7s  corepack pnpm lint
+12-typecheck                 exit=0       0.4s  corepack pnpm typecheck
+13-tsc-build                 exit=0       0.3s  corepack pnpm exec tsc -b
+20-vitest-full               exit=1     117.6s  corepack pnpm exec vitest run --reporter=verbose --reporter=json --outputFile.json=docs/review2/evidence-logs/vitest-results.json
+30-invariants-pre            exit=0       0.6s  corepack pnpm db:invariants
+31-chaos-harness             exit=0      15.3s  corepack pnpm chaos
+32-invariants-post           exit=0       0.6s  corepack pnpm db:invariants
+40-db-evidence               exit=0       0.2s  docker exec -i sug-postgres psql -U sug_admin -d sug -P pager=off
+41-s3-evidence               exit=255     2.3s  docker exec -i sug-localstack sh
+42-scanner-hardening         exit=0       0.2s  docker inspect sug-scanner --format "User={{.Config.User}} ReadOnlyRootfs={{.HostConfig.ReadonlyRootfs}} CapDrop={{.HostConfig.CapDrop}} SecurityOpt={{.HostConfig.SecurityOpt}} Networks={{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}" && docker network inspect sug-scan --format "sug-scan internal={{.Internal}}"
+finished=2026-11-06T11:26:21.7420396+05:30

@@ -1,0 +1,363 @@
+# SAMPLE OUTPUT captured in the Linux sandbox on 06-Nov-2026 — NOT the review environment.
+# Sandbox substitutes: PostgreSQL 16 (uuidv7 shim), moto S3 server instead of LocalStack, ClamAV 1.5.4 with a
+# sandbox-only EICAR hash signature (name "Sandbox-EICAR-Test"). On the laptop you will see LocalStack, PostgreSQL 18
+# and the official "Eicar-Test-Signature". Use this only to know what each step looks like.
+
+
+════════════════════════════════════════════════════════════════════════════════════════════════
+  DEMO 0 — Local stack health and demo setup
+════════════════════════════════════════════════════════════════════════════════════════════════
+
+▶ 0.1  Dependency health (PostgreSQL, S3 emulator, ClamAV, YARA-X)
+  ✔  PostgreSQL reachable  — PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu
+     migrations applied         14  (latest: 014_p22_privilege_separation)
+  ✔  S3 emulator reachable — buckets sug-quarantine-local, sug-clean-local (versioning Enabled)
+  ✔  ClamAV clamd reachable — ClamAV 1.5.4
+  ✔  YARA-X CLI (yr) available on this machine
+
+▶ 0.2  Start the real Fastify API (services/api createApp) on localhost
+  ✔  API listening at http://127.0.0.1:3099
+     GET /healthz  →  HTTP 200
+     {
+       "status": "ok"
+     }
+     GET /readyz  →  HTTP 200
+     {
+       "status": "ready"
+     }
+
+▶ 0.3  Provision two demo tenants (A and B) with API keys and a documents policy
+  ⚑  Done directly in PostgreSQL by this harness — P23 has no onboarding API/UI (same as lifecycle.test.ts).
+     Tenant A application_id    e5d441d5-60f0-4135-8167-37e673c559d8
+     Tenant A API key           sug_0e9c5f…2e71 (77 chars, masked)
+     Tenant B application_id    babe32f5-0221-433c-9c58-4f12dfe62c47
+     Policy (documents preset)  allowed extensions: .pdf, .txt, .csv, .docx, .xlsx
+                                max size: 26214400 bytes · archives allowed: false · scan required: true
+  🗣  Everything that follows uses the gateway's real code paths against real PostgreSQL, S3 storage and ClamAV.
+
+════════════════════════════════════════════════════════════════════════════════════════════════
+  DEMO 1 — A legitimate PDF travels quarantine → scan → decision → verified promotion
+════════════════════════════════════════════════════════════════════════════════════════════════
+
+▶ a  Create a single-use upload session for "review2-policy-document.pdf"
+     POST /api/v1/upload/session  →  HTTP 201
+     {
+       "sessionId": "a7528074-2681-4986-8c55-7743ea9a9d3e",
+       "uploadToken": "eyJhbGciOi…NrDA (398 chars, masked)",
+       "tokenJti": "94667fef-8…8382 (36 chars, masked)",
+       "expiresAt": "2026-11-06T01:35:39.823Z",
+       "expiresInSeconds": 600,
+       "quarantineKey": "incoming/e5d441d5-60f0-4135-8167-37e673c559d8/a7528074-2681-4986-8c55-7743ea9a9d3e",
+       "policy": {
+         "id": "5fd52999-a820-44b3-ba1e-adca518409e7",
+         "version": 1,
+         "documentSha256": "45b3ef5ccb8b7998aff129f5322f9b748be4698e6e9a2f0eb283a66d17cbf82b"
+       },
+       "precheck": {
+         "allowed": true,
+         "normalizedFilename": "review2-policy-document.pdf"
+       }
+     }
+  🗣  The session is pinned to the tenant's active policy; the upload token is single-use and short-lived (EdDSA).
+
+▶ b  Stream the raw bytes (PUT) — the gateway hashes them itself while writing to quarantine
+     PUT /api/v1/upload/a7528074-2681-4986-8c55-7743ea9a9d3e  →  HTTP 202
+     {
+       "fileId": "199ba477-ebc8-4126-b87f-7fde6f848751",
+       "fileVersionId": "a353685b-57a4-4dbe-90e3-9e2f421cfeb8",
+       "scanJobId": "40981505-d8a0-4391-8a38-c704e57dd55b",
+       "status": "QUARANTINED",
+       "versionId": "459430a6-04a5-4fa0-9fe7-78e480843af0",
+       "size": 232,
+       "sha256": "53a728396517cfb73695e35c4219a4989add3b635c342c30a7d6c233743d8331",
+       "identity": {
+         "bucket": "sug-quarantine-local",
+         "objectKey": "incoming/e5d441d5-60f0-4135-8167-37e673c559d8/a7528074-2681-4986-8c55-7743ea9a9d3e",
+         "versionId": "459430a6-04a5-4fa0-9fe7-78e480843af0",
+         "sha256": "53a728396517cfb73695e35c4219a4989add3b635c342c30a7d6c233743d8331",
+         "sizeBytes": 232
+       }
+     }
+     SHA-256 computed by client 53a728396517cfb73695e35c4219a4989add3b635c342c30a7d6c233743d8331
+     SHA-256 computed by server 53a728396517cfb73695e35c4219a4989add3b635c342c30a7d6c233743d8331
+  ✔  server-side hash matches the bytes we sent
+  🗣  “The upload endpoint does not decide that the file is safe. It accepts the bytes into quarantine, and the security pipeline decides whether those bytes can become trusted.”
+
+▶ c  Status right after upload
+     GET /api/v1/upload/a7528074-2681-4986-8c55-7743ea9a9d3e/status  →  HTTP 200
+     {
+       "sessionId": "a7528074-2681-4986-8c55-7743ea9a9d3e",
+       "status": "UPLOADED",
+       "fileId": "199ba477-ebc8-4126-b87f-7fde6f848751",
+       "fileStatus": "QUARANTINED",
+       "identity": {
+         "bucket": "sug-quarantine-local",
+         "objectKey": "incoming/e5d441d5-60f0-4135-8167-37e673c559d8/a7528074-2681-4986-8c55-7743ea9a9d3e",
+         "versionId": "459430a6-04a5-4fa0-9fe7-78e480843af0",
+         "sha256": "53a728396517cfb73695e35c4219a4989add3b635c342c30a7d6c233743d8331",
+         "sizeBytes": 232
+       },
+       "createdAt": "2026-11-06T01:25:39.823Z",
+       "completedAt": "2026-11-06T01:25:39.856Z"
+     }
+     files.status (DB)          QUARANTINED
+
+▶ d  Scanner worker claims the job from the PostgreSQL queue and scans the EXACT stored version
+  ⚑  ScannerWorker is the same class the sug-scanner container runs; here it is executed in-process for a deterministic demo.
+     scan job                   SUCCEEDED after 1 attempt(s) — processed by the in-process ScannerWorker
+     GET /api/v1/scans/40981505-d8a0-4391-8a38-c704e57dd55b  →  HTTP 200   scanStatus=SUCCEEDED
+     check_id                    engine                  outcome   reason_code           severity
+     scanner.clamav              clamav                  PASS      CLEAN                 INFO
+     scanner.pdf                 qpdf                    PASS      CLEAN                 INFO
+     scanner.polyglot            sug.polyglot            PASS      CLEAN                 INFO
+     scanner.signature.embedded  sug.signature.embedded  PASS      CLEAN                 INFO
+     scanner.skeleton            scanner.skeleton        PASS      IDENTITY_VERIFIED     INFO
+     scanner.yara                yara-x                  PASS      CLEAN                 INFO
+     ClamAV engine / evidence   1.4.6  {"status":"CLEAN","rawResponse":"stream: OK"}
+     every finding is bound to  version 459430a6-04a5-4fa0-9fe7-78e480843af0 · sha256 53a728396517cfb7… · 232 bytes
+
+▶ e  Deterministic decision engine (rules R1–R7) evaluates the findings
+  ⚑  Invoked by this harness: in P23 the decision engine is a library with no standing worker (same as lifecycle.test.ts).
+     required checks (this run) scanner.clamav, scanner.yara
+     DECISION: ALLOW   rule R7 · reason ALL_CHECKS_PASSED · risk 0/100
+       R1: PASS
+       R2: PASS
+       R3: PASS
+       R4: PASS
+       R5: PASS
+       R6: PASS
+       R7: CLEAN_ALLOW
+
+▶ f  The persisted decision as returned by the API
+     GET /api/v1/security-decisions/5d9e3269-2ec1-4181-ab04-8224fdd8d054  →  HTTP 200
+     {
+       "id": "5d9e3269-2ec1-4181-ab04-8224fdd8d054",
+       "fileVersionId": "a353685b-57a4-4dbe-90e3-9e2f421cfeb8",
+       "policyId": "5fd52999-a820-44b3-ba1e-adca518409e7",
+       "decision": "ALLOW",
+       "primaryReason": "ALL_CHECKS_PASSED",
+       "severity": "INFO",
+       "confidence": "CONFIRMED",
+       "riskScore": 0,
+       "policyResult": "PASS",
+       "scannerResult": "PASS",
+       "integrityResult": "PASS",
+       "authorizationResult": "PASS",
+       "boundBucket": "sug-quarantine-local",
+       "boundKey": "incoming/e5d441d5-60f0-4135-8167-37e673c559d8/a7528074-2681-4986-8c55-7743ea9a9d3e",
+       "boundStorageVersionId": "459430a6-04a5-4fa0-9fe7-78e480843af0",
+       "boundSha256": "53a728396517cfb73695e35c4219a4989add3b635c342c30a7d6c233743d8331",
+       "boundSize": 232,
+       "record": "(omitted for brevity)",
+       "engineVersion": "1.0.0",
+       "decidedBy": "engine",
+       "createdAt": "2026-11-06T01:25:39.965Z",
+       "scanJobId": "40981505-d8a0-4391-8a38-c704e57dd55b",
+       "supersedesId": null
+     }
+
+▶ g  Promotion: enqueue eligible ALLOW decisions, then the promotion service re-verifies and publishes
+     promotion jobs enqueued    1
+     bound version_id           459430a6-04a5-4fa0-9fe7-78e480843af0
+     bound SHA-256              53a728396517cfb73695e35c4219a4989add3b635c342c30a7d6c233743d8331
+     bound size                 232 bytes
+  ✔  promotion outcome: PROMOTED
+     clean object               s3://sug-clean-local/objects/e5d441d5-60f0-4135-8167-37e673c559d8/199ba477-ebc8-4126-b87f-7fde6f848751
+     clean version_id           79c45a6b-12d8-45fb-a6f1-bab3d47fb7c1
+     ciphertext SHA-256         a2ebfce318fb54eb1e59f0dcb637c76c5162bdf0971affb8c72d65d109ab683f
+     envelope length            307 bytes (plaintext was 232)
+
+▶ h  Trusted-storage record and the encrypted object
+     cloud_objects (clean)      sug-clean-local/objects/e5d441d5-60f0-4135-8167-37e673c559d8/199ba477-ebc8-4126-b87f-7fde6f848751
+       enc_alg / kek_id         AES-256-GCM / local:default
+       sha256_plain             53a728396517cfb73695e35c4219a4989add3b635c342c30a7d6c233743d8331
+       sha256_cipher            a2ebfce318fb54eb1e59f0dcb637c76c5162bdf0971affb8c72d65d109ab683f
+     first 8 bytes (hex)        535547310181b6df  → magic "SUG1" v1
+  ✔  stored object does not contain the plaintext PDF bytes (it is ciphertext)
+     files.status (DB)          PROMOTED
+     GET /api/v1/upload/a7528074-2681-4986-8c55-7743ea9a9d3e/status  →  HTTP 200
+     {
+       "sessionId": "a7528074-2681-4986-8c55-7743ea9a9d3e",
+       "status": "UPLOADED",
+       "fileId": "199ba477-ebc8-4126-b87f-7fde6f848751",
+       "fileStatus": "PROMOTED",
+       "identity": {
+         "bucket": "sug-quarantine-local",
+         "objectKey": "incoming/e5d441d5-60f0-4135-8167-37e673c559d8/a7528074-2681-4986-8c55-7743ea9a9d3e",
+         "versionId": "459430a6-04a5-4fa0-9fe7-78e480843af0",
+         "sha256": "53a728396517cfb73695e35c4219a4989add3b635c342c30a7d6c233743d8331",
+         "sizeBytes": 232
+       },
+       "createdAt": "2026-11-06T01:25:39.823Z",
+       "completedAt": "2026-11-06T01:25:39.856Z"
+     }
+
+▶ i  Owner downloads: decrypt + verify-before-release; another tenant is refused
+     GET /api/v1/files/199ba477-ebc8-4126-b87f-7fde6f848751  →  HTTP 200
+     body                       232 bytes (binary)
+  ✔  downloaded bytes hash to 53a728396517cfb7… — identical to the approved artifact
+     GET /api/v1/files/199ba477-ebc8-4126-b87f-7fde6f848751  →  HTTP 403
+     {
+       "type": "urn:sug:error:forbidden",
+       "title": "Forbidden",
+       "status": 403,
+       "detail": "Access denied: file belongs to another application",
+       "instance": "/api/v1/files/199ba477-ebc8-4126-b87f-7fde6f848751",
+       "requestId": "0e881864-bea5-441e-b55b-f262a5dd81bb"
+     }
+  🗣  Tenant B uses a valid key of its own, but the file belongs to Tenant A — the gateway refuses.
+
+════════════════════════════════════════════════════════════════════════════════════════════════
+  DEMO 2 — EICAR antivirus test file is detected, BLOCKED and never promoted
+════════════════════════════════════════════════════════════════════════════════════════════════
+  ⚑  EICAR is the harmless industry-standard antivirus test string. It is assembled at runtime (never stored in Git).
+
+▶ a  Create a single-use upload session for "eicar-test.txt"
+     POST /api/v1/upload/session  →  HTTP 201
+     {
+       "sessionId": "94b625e3-10c7-4f7c-a789-73de90914155",
+       "uploadToken": "eyJhbGciOi…zDCQ (398 chars, masked)",
+       "tokenJti": "d7f171fd-a…ce39 (36 chars, masked)",
+       "expiresAt": "2026-11-06T01:35:40.034Z",
+       "expiresInSeconds": 600,
+       "quarantineKey": "incoming/e5d441d5-60f0-4135-8167-37e673c559d8/94b625e3-10c7-4f7c-a789-73de90914155",
+       "policy": {
+         "id": "5fd52999-a820-44b3-ba1e-adca518409e7",
+         "version": 1,
+         "documentSha256": "45b3ef5ccb8b7998aff129f5322f9b748be4698e6e9a2f0eb283a66d17cbf82b"
+       },
+       "precheck": {
+         "allowed": true,
+         "normalizedFilename": "eicar-test.txt"
+       }
+     }
+  🗣  The session is pinned to the tenant's active policy; the upload token is single-use and short-lived (EdDSA).
+
+▶ b  Stream the raw bytes (PUT) — the gateway hashes them itself while writing to quarantine
+     PUT /api/v1/upload/94b625e3-10c7-4f7c-a789-73de90914155  →  HTTP 202
+     {
+       "fileId": "39988aab-a953-4ed4-8f7b-473a29605755",
+       "fileVersionId": "880833c3-0980-4aed-912d-9e1de6b85cc4",
+       "scanJobId": "b7e11472-928b-4073-a599-7e065ad59393",
+       "status": "QUARANTINED",
+       "versionId": "b4e9ba27-38d8-409d-9f88-b30f8654b7e3",
+       "size": 68,
+       "sha256": "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f",
+       "identity": {
+         "bucket": "sug-quarantine-local",
+         "objectKey": "incoming/e5d441d5-60f0-4135-8167-37e673c559d8/94b625e3-10c7-4f7c-a789-73de90914155",
+         "versionId": "b4e9ba27-38d8-409d-9f88-b30f8654b7e3",
+         "sha256": "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f",
+         "sizeBytes": 68
+       }
+     }
+     SHA-256 computed by client 275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f
+     SHA-256 computed by server 275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f
+  ✔  server-side hash matches the bytes we sent
+  🗣  “The upload endpoint does not decide that the file is safe. It accepts the bytes into quarantine, and the security pipeline decides whether those bytes can become trusted.”
+
+▶ c  Status right after upload
+     GET /api/v1/upload/94b625e3-10c7-4f7c-a789-73de90914155/status  →  HTTP 200
+     {
+       "sessionId": "94b625e3-10c7-4f7c-a789-73de90914155",
+       "status": "UPLOADED",
+       "fileId": "39988aab-a953-4ed4-8f7b-473a29605755",
+       "fileStatus": "QUARANTINED",
+       "identity": {
+         "bucket": "sug-quarantine-local",
+         "objectKey": "incoming/e5d441d5-60f0-4135-8167-37e673c559d8/94b625e3-10c7-4f7c-a789-73de90914155",
+         "versionId": "b4e9ba27-38d8-409d-9f88-b30f8654b7e3",
+         "sha256": "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f",
+         "sizeBytes": 68
+       },
+       "createdAt": "2026-11-06T01:25:40.034Z",
+       "completedAt": "2026-11-06T01:25:40.050Z"
+     }
+     files.status (DB)          QUARANTINED
+
+▶ d  Scanner worker claims the job from the PostgreSQL queue and scans the EXACT stored version
+  ⚑  ScannerWorker is the same class the sug-scanner container runs; here it is executed in-process for a deterministic demo.
+     scan job                   SUCCEEDED after 1 attempt(s) — processed by the in-process ScannerWorker
+     GET /api/v1/scans/b7e11472-928b-4073-a599-7e065ad59393  →  HTTP 200   scanStatus=SUCCEEDED
+     check_id                    engine                  outcome   reason_code           severity
+     scanner.clamav              clamav                  FAIL      MALWARE_DETECTED      CRITICAL
+     scanner.polyglot            sug.polyglot            PASS      CLEAN                 INFO
+     scanner.signature.embedded  sug.signature.embedded  PASS      CLEAN                 INFO
+     scanner.skeleton            scanner.skeleton        PASS      IDENTITY_VERIFIED     INFO
+     scanner.yara                yara-x                  PASS      CLEAN                 INFO
+     ClamAV engine / evidence   1.4.6  {"status":"FOUND","signature":"Sandbox-EICAR-Test.UNOFFICIAL","rawResponse":"stream: Sandbox-EICAR-Test.UNOFFI
+     every finding is bound to  version b4e9ba27-38d8-409d-9f88-b30f8654b7e3 · sha256 275a021bbfb6489e… · 68 bytes
+  ✔  ClamAV finding: FAIL / MALWARE_DETECTED
+
+▶ e  Deterministic decision engine (rules R1–R7) evaluates the findings
+  ⚑  Invoked by this harness: in P23 the decision engine is a library with no standing worker (same as lifecycle.test.ts).
+     required checks (this run) scanner.clamav, scanner.yara
+     DECISION: BLOCK   rule R3 · reason MALWARE_DETECTED · risk 100/100
+       R1: PASS
+       R3: TRIGGERED (MALWARE_DETECTED)
+
+▶ f  The persisted decision as returned by the API
+     GET /api/v1/security-decisions/86850aec-aca1-44fe-b2ee-c13c1ed1d9e6  →  HTTP 200
+     {
+       "id": "86850aec-aca1-44fe-b2ee-c13c1ed1d9e6",
+       "fileVersionId": "880833c3-0980-4aed-912d-9e1de6b85cc4",
+       "policyId": "5fd52999-a820-44b3-ba1e-adca518409e7",
+       "decision": "BLOCK",
+       "primaryReason": "MALWARE_DETECTED",
+       "severity": "CRITICAL",
+       "confidence": "CONFIRMED",
+       "riskScore": 100,
+       "policyResult": "FAIL",
+       "scannerResult": "FAIL",
+       "integrityResult": "PASS",
+       "authorizationResult": "PASS",
+       "boundBucket": "sug-quarantine-local",
+       "boundKey": "incoming/e5d441d5-60f0-4135-8167-37e673c559d8/94b625e3-10c7-4f7c-a789-73de90914155",
+       "boundStorageVersionId": "b4e9ba27-38d8-409d-9f88-b30f8654b7e3",
+       "boundSha256": "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f",
+       "boundSize": 68,
+       "record": "(omitted for brevity)",
+       "engineVersion": "1.0.0",
+       "decidedBy": "engine",
+       "createdAt": "2026-11-06T01:25:40.104Z",
+       "scanJobId": "b7e11472-928b-4073-a599-7e065ad59393",
+       "supersedesId": null
+     }
+
+▶ g  Enforcement: is anything promoted?
+     promotion jobs enqueued (all tenants) 0
+  ✔  promotion jobs for this BLOCK decision: 0
+  ✔  clean-storage objects for this file: 0
+     files.status (DB)          BLOCKED
+     GET /api/v1/files/39988aab-a953-4ed4-8f7b-473a29605755  →  HTTP 400
+     {
+       "type": "urn:sug:error:validation",
+       "title": "File Not Available",
+       "status": 400,
+       "detail": "File with ID '39988aab-a953-4ed4-8f7b-473a29605755' is in status 'BLOCKED' and has not been promoted to trusted storage",
+       "instance": "/api/v1/files/39988aab-a953-4ed4-8f7b-473a29605755",
+       "requestId": "76dad9a6-0049-40c3-9a92-a2c34d0bad91"
+     }
+  🗣  A scanner finding alone proves nothing; the gateway ENFORCES it: no promotion job, no clean object, download refused.
+
+════════════════════════════════════════════════════════════════════════════════════════════════
+  DEMO 3 — Exact-artifact identity (read-only inspection)
+════════════════════════════════════════════════════════════════════════════════════════════════
+
+▶ 3.1  The identity tuple recorded at upload, at scan time, and in the decision
+     bucket                     sug-quarantine-local   (decision: sug-quarantine-local)
+     object key                 incoming/e5d441d5-60f0-4135-8167-37e673c559d8/a7528074-2681-4986-8c55-7743ea9a9d3e
+     decision bound key         incoming/e5d441d5-60f0-4135-8167-37e673c559d8/a7528074-2681-4986-8c55-7743ea9a9d3e
+     recorded by       version_id                              size    sha256
+     upload (ingest)   459430a6-04a5-4fa0-9fe7-78e480843af0    232     53a728396517cfb73695e35c4219a4989add3b635c342c30a7d6c233743d8331
+     scanner findings  459430a6-04a5-4fa0-9fe7-78e480843af0    232     53a728396517cfb73695e35c4219a4989add3b635c342c30a7d6c233743d8331
+     decision          459430a6-04a5-4fa0-9fe7-78e480843af0    232     53a728396517cfb73695e35c4219a4989add3b635c342c30a7d6c233743d8331
+  ✔  upload, scan and decision all refer to the same (version_id, SHA-256, size)
+
+▶ 3.2  Independent re-verification: fetch that exact version again and re-hash (read-only)
+  ✔  re-computed 53a728396517cfb73695e35c… == decision 53a728396517cfb73695e35c…
+  🗣  This comparison is exactly what the promotion service performs before encrypting. The substitution cases are proven by the P20 tests (next step in the runbook).
+
+════════════════════════════════════════════════════════════════════════════════════════════════
+  Demo harness finished — continue with the runbook (P20 TOCTOU tests, chaos suite, invariants).
+════════════════════════════════════════════════════════════════════════════════════════════════

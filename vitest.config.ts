@@ -19,6 +19,7 @@ export default defineConfig({
       '@sug/decision-engine': path.resolve(__dirname, 'packages/decision-engine/src/index.ts'),
       '@sug/crypto': path.resolve(__dirname, 'packages/crypto/src/index.ts'),
       '@sug/sdk': path.resolve(__dirname, 'packages/sdk/src/index.ts'),
+      '@sug/dashboard': path.resolve(__dirname, 'apps/dashboard/src/index.ts'),
     },
   },
   test: {

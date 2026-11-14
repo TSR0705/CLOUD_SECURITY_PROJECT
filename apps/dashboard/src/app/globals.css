@@ -1,0 +1,101 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --color-bg: #0b0c0b;
+  --color-sidebar: #0f110f;
+  --color-surface: #141614;
+  --color-surface-hover: #1c1f1c;
+  --color-surface-active: #252825;
+
+  --color-border: #242724;
+  --color-border-subtle: #1a1d1a;
+  --color-border-focus: #dfff83;
+
+  --color-text-primary: #f4f5f1;
+  --color-text-secondary: #909490;
+  --color-text-tertiary: #5e625e;
+
+  --color-accent: #d2f84b;
+  --color-accent-hover: #e2fa6c;
+  --color-accent-subtle: rgba(210, 248, 75, 0.12);
+
+  --color-status-success: #24c875;
+  --color-status-success-bg: rgba(36, 200, 117, 0.12);
+  --color-status-warning: #e8b84c;
+  --color-status-warning-bg: rgba(232, 184, 76, 0.12);
+  --color-status-critical: #ef5555;
+  --color-status-critical-bg: rgba(239, 85, 85, 0.12);
+  --color-status-info: #5b9bf3;
+  --color-status-info-bg: rgba(91, 155, 243, 0.12);
+
+  --font-mono:
+    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  font-family:
+    'Plus Jakarta Sans',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    Helvetica,
+    Arial,
+    sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Background atmospheric dotted radar grid matching design reference */
+.bg-dotted-grid {
+  background-color: #0b0c0b;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.13) 1.25px, transparent 1.25px);
+  background-size: 28px 28px;
+  background-position: center;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-surface-hover);
+}
+
+/* Accessible focus ring */
+*:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

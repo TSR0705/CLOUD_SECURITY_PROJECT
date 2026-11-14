@@ -1,11 +1,18 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "lib": ["dom", "dom.iterable", "ES2024"],
+    "paths": {
+      "@/*": ["./src/*"]
+    },
     "outDir": "./dist",
     "rootDir": "./src",
     "composite": true
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "next-env.d.ts"],
   "references": [
     {
       "path": "../../packages/shared"

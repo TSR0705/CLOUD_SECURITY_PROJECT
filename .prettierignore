@@ -4,6 +4,9 @@ build/
 coverage/
 .next/
 out/
+next-env.d.ts
+**/next-env.d.ts
+**/AGENTS.md
 DOCUMENTS/
 pnpm-lock.yaml
 .git/

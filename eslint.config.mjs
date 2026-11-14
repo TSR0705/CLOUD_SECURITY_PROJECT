@@ -132,6 +132,9 @@ export default [
       'coverage/**',
       '**/*.d.ts',
       'DOCUMENTS/**',
+      'docs/**',
+      'scratch/**',
+      '**/.next/**',
     ],
   },
 ];
