@@ -29,6 +29,7 @@ import type { StorageProvider } from '@sug/storage';
 import { VersionMissing, NotFound, InvalidRequest } from '@sug/storage';
 import {
   ClamAvScanner,
+  parseClamAvVersion,
   type ClamAvScanResult,
   YaraScanner,
   type YaraScanResult,
@@ -39,6 +40,9 @@ import {
   type ArchiveInspectionBudget,
   inspectPdf,
   type PdfCheckResult,
+  detectMagic,
+  validateTypeConsistency,
+  MAX_MAGIC_BUFFER_BYTES,
   inspectOoxml,
   type OoxmlMacroResult,
   type OoxmlRelationshipResult,
@@ -211,6 +215,24 @@ export class ScannerWorker {
   /**
    * Persists a deterministic scan finding record to scan_results with idempotency.
    */
+  private clamVersionCache: { value: string; at: number } | null = null;
+
+  /** clamd engine version from its VERSION reply, cached for 10 minutes; 'unknown' if unavailable. */
+  private async clamAvEngineVersion(): Promise<string> {
+    const now = Date.now();
+    if (this.clamVersionCache && now - this.clamVersionCache.at < 600_000) {
+      return this.clamVersionCache.value;
+    }
+    let value = 'unknown';
+    try {
+      value = parseClamAvVersion((await this.clamavScanner?.version()) ?? '').version ?? 'unknown';
+    } catch {
+      value = 'unknown';
+    }
+    this.clamVersionCache = { value, at: now };
+    return value;
+  }
+
   async recordFinding(params: {
     jobId: string;
     fileVersionId: string;
@@ -596,6 +618,8 @@ export class ScannerWorker {
         this.logger.info('Invoking ClamAV INSTREAM scan', { jobId: job.id });
         const clamStream = fs.createReadStream(localArtifactPath);
         clamavResult = await this.clamavScanner.scanStream(clamStream);
+        // Engine version as reported by the running clamd (VERSION command), not a constant.
+        const clamVersion = await this.clamAvEngineVersion();
 
         if (clamavResult.status === 'CLEAN') {
           await this.db.query(
@@ -604,7 +628,7 @@ export class ScannerWorker {
                outcome, reason_code, severity, confidence, evidence,
                scanned_storage_version_id, scanned_sha256, scanned_size, duration_ms
              ) VALUES (
-               $1, $2, 'scanner.clamav', 'clamav', '1.4.6',
+               $1, $2, 'scanner.clamav', 'clamav', $8,
                'PASS', 'CLEAN', 'INFO', 'CONFIRMED', $3::jsonb,
                $4, $5, $6, $7
              )`,
@@ -619,6 +643,7 @@ export class ScannerWorker {
               Buffer.from(calculatedSha256, 'hex'),
               calculatedSize,
               clamavResult.durationMs,
+              clamVersion,
             ],
           );
 
@@ -638,7 +663,7 @@ export class ScannerWorker {
                outcome, reason_code, severity, confidence, evidence,
                scanned_storage_version_id, scanned_sha256, scanned_size, duration_ms
              ) VALUES (
-               $1, $2, 'scanner.clamav', 'clamav', '1.4.6',
+               $1, $2, 'scanner.clamav', 'clamav', $8,
                'FAIL', 'MALWARE_DETECTED', 'CRITICAL', 'CONFIRMED', $3::jsonb,
                $4, $5, $6, $7
              )`,
@@ -654,6 +679,7 @@ export class ScannerWorker {
               Buffer.from(calculatedSha256, 'hex'),
               calculatedSize,
               clamavResult.durationMs,
+              clamVersion,
             ],
           );
         } else {
@@ -669,7 +695,7 @@ export class ScannerWorker {
                outcome, reason_code, severity, confidence, evidence,
                scanned_storage_version_id, scanned_sha256, scanned_size, duration_ms
              ) VALUES (
-               $1, $2, 'scanner.clamav', 'clamav', '1.4.6',
+               $1, $2, 'scanner.clamav', 'clamav', $8,
                'ERROR', 'SCANNER_ERROR', 'HIGH', 'CONFIRMED', $3::jsonb,
                $4, $5, $6, $7
              )`,
@@ -685,6 +711,7 @@ export class ScannerWorker {
               Buffer.from(calculatedSha256, 'hex'),
               calculatedSize,
               clamavResult.durationMs,
+              clamVersion,
             ],
           );
 
@@ -921,15 +948,23 @@ export class ScannerWorker {
             isOoxml,
           });
 
-          const archiveAllowed =
+          const policyArchiveAllowed =
             this.archiveAllowed !== undefined
               ? this.archiveAllowed
               : policyDoc?.archiveAllowed !== undefined
                 ? Boolean(policyDoc.archiveAllowed)
                 : true;
+          // OOXML documents (.docx/.xlsx/.pptx) are ZIP containers by format. When the policy
+          // admits the document type but forbids generic archives, the container is still fully
+          // inspected (bomb ratio, entry count, traversal, nesting, encryption, overlapping
+          // entries) — but against the engine's default container budget, not the
+          // "archives disabled" placeholder limits (e.g. maxEntries: 1), which every real
+          // Office document would exceed. Generic .zip files keep the policy decision as is.
+          const ooxmlAsDocument = isOoxml && !policyArchiveAllowed;
+          const archiveAllowed = ooxmlAsDocument ? true : policyArchiveAllowed;
 
           const budget = {
-            ...(policyDoc?.archive || {}),
+            ...(ooxmlAsDocument ? {} : policyDoc?.archive || {}),
             ...(this.archiveBudget || {}),
           };
 
@@ -953,7 +988,7 @@ export class ScannerWorker {
                outcome, reason_code, severity, confidence, evidence,
                scanned_storage_version_id, scanned_sha256, scanned_size, duration_ms
              ) VALUES (
-               $1, $2, 'scanner.archive', 'yauzl', '3.4.0',
+               $1, $2, $12, 'yauzl', '3.4.0',
                $3, $4, $5, $6, $7::jsonb,
                $8, $9, $10, $11
              )`,
@@ -981,6 +1016,10 @@ export class ScannerWorker {
               Buffer.from(calculatedSha256, 'hex'),
               calculatedSize,
               archiveResult.durationMs,
+              // An OOXML document admitted by a policy that forbids generic archives is
+              // recorded as a document-container finding, so the "archives not allowed" rule
+              // applies to .zip uploads and not to every Word/Excel/PowerPoint file.
+              ooxmlAsDocument ? 'scanner.ooxml.container' : 'scanner.archive',
             ],
           );
 
@@ -1022,6 +1061,83 @@ export class ScannerWorker {
             });
           }
         }
+      }
+
+      // 9b. Executable / script entries inside an archive that passed structural inspection.
+      // A ZIP is a classic way to smuggle a program past an extension allowlist: the archive is
+      // permitted, the payload inside it would not be. Entry names are checked against the
+      // policy's blocked extensions plus a built-in list of executable and script types
+      // (HIGH -> BLOCK). Only entry names are checked; a renamed executable inside an archive
+      // is left to the malware scanner.
+      if (archiveResult && archiveResult.status === 'CLEAN' && archiveResult.entries.length > 0) {
+        const t0 = Date.now();
+        const BUILTIN_EXEC = [
+          '.exe',
+          '.dll',
+          '.scr',
+          '.com',
+          '.msi',
+          '.bat',
+          '.cmd',
+          '.ps1',
+          '.vbs',
+          '.vbe',
+          '.js',
+          '.jse',
+          '.wsf',
+          '.hta',
+          '.jar',
+          '.lnk',
+          '.sh',
+          '.php',
+          '.phtml',
+          '.jsp',
+          '.asp',
+          '.aspx',
+          '.elf',
+          '.so',
+          '.dylib',
+        ];
+        const policyBlocked = Array.isArray(policyDoc?.blockedExtensions)
+          ? (policyDoc.blockedExtensions as unknown[]).filter(
+              (x): x is string => typeof x === 'string',
+            )
+          : [];
+        const archiveTypes = new Set(['.zip', '.tar', '.gz', '.tgz', '.7z', '.rar']);
+        const blocked = new Set(
+          [...BUILTIN_EXEC, ...policyBlocked.map((x) => x.toLowerCase())].filter(
+            (x) => !archiveTypes.has(x),
+          ),
+        );
+        const executableEntries = archiveResult.entries
+          .map((e) => e.fileName)
+          .filter((name) => {
+            const base = name.split(/[\\/]/).pop() ?? name;
+            const d = base.lastIndexOf('.');
+            return d > 0 && blocked.has(base.slice(d).toLowerCase());
+          })
+          .slice(0, 20);
+        const found = executableEntries.length > 0;
+        await this.recordFinding({
+          jobId: job.id,
+          fileVersionId: job.fileVersionId,
+          checkId: 'scanner.archive.entries',
+          engine: 'sug.archive.entries',
+          engineVersion: '1.0.0',
+          outcome: found ? 'FAIL' : 'PASS',
+          reasonCode: found ? 'EMBEDDED_EXECUTABLE_DETECTED' : 'CLEAN',
+          severity: found ? 'HIGH' : 'INFO',
+          confidence: 'HIGH',
+          evidence: {
+            status: found ? 'EXECUTABLE_ENTRY_IN_ARCHIVE' : 'CLEAN',
+            entryCount: archiveResult.entries.length,
+            executableEntries,
+          },
+          storageVersionId,
+          sha256Hex: calculatedSha256,
+          sizeBytes: calculatedSize,
+          durationMs: Date.now() - t0,
+        });
       }
 
       let pdfResult: PdfCheckResult | undefined;
@@ -1194,11 +1310,118 @@ export class ScannerWorker {
         });
       }
 
+      // 10b. Content type check on the exact scanned bytes (magic.detect + type.consistency).
+      // The upload gate only sees declared values; here the real signature is compared with
+      // the filename extension. An executable signature behind a non-executable name is a
+      // disguised executable (CRITICAL -> BLOCK); any other mismatch is SUSPICIOUS.
+      {
+        const t0 = Date.now();
+        const head = Buffer.alloc(MAX_MAGIC_BUFFER_BYTES);
+        let read = 0;
+        try {
+          const fd = await fs.promises.open(localArtifactPath, 'r');
+          read = (await fd.read(head, 0, MAX_MAGIC_BUFFER_BYTES, 0)).bytesRead;
+          await fd.close();
+        } catch {
+          read = 0;
+        }
+        const magic = await detectMagic(head.subarray(0, read));
+        const dot = origName.lastIndexOf('.');
+        const extension = dot >= 0 ? origName.slice(dot) : '';
+        const consistency = validateTypeConsistency({
+          extension,
+          magicMime: magic.mime,
+          magicExt: magic.extension,
+        });
+        const EXEC_EXT = new Set(['.exe', '.dll', '.elf', '.macho', '.msi', '.com', '.scr']);
+        const EXEC_MIME = new Set([
+          'application/x-msdownload',
+          'application/x-dosexec',
+          'application/x-executable',
+          'application/x-elf',
+          'application/x-mach-binary',
+          'application/x-sharedlib',
+        ]);
+        const isExecutable =
+          (magic.extension !== undefined && EXEC_EXT.has(magic.extension)) ||
+          (magic.mime !== undefined && EXEC_MIME.has(magic.mime));
+        const disguisedExecutable = isExecutable && !EXEC_EXT.has(extension);
+        const outcome = disguisedExecutable
+          ? 'FAIL'
+          : consistency.consistent
+            ? 'PASS'
+            : consistency.reasonCode === 'UNDETERMINED'
+              ? 'PASS'
+              : 'SUSPICIOUS';
+        await this.recordFinding({
+          jobId: job.id,
+          fileVersionId: job.fileVersionId,
+          checkId: 'scanner.magic',
+          engine: 'file-type',
+          engineVersion: '22',
+          outcome,
+          reasonCode: disguisedExecutable
+            ? 'EMBEDDED_EXECUTABLE_DETECTED'
+            : outcome === 'SUSPICIOUS'
+              ? (consistency.reasonCode as
+                  'MAGIC_EXTENSION_MISMATCH' | 'MAGIC_MIME_MISMATCH' | 'MIME_EXTENSION_MISMATCH')
+              : 'CLEAN',
+          severity: disguisedExecutable ? 'CRITICAL' : outcome === 'SUSPICIOUS' ? 'MEDIUM' : 'INFO',
+          confidence: 'HIGH',
+          evidence: {
+            status: disguisedExecutable ? 'DISGUISED_EXECUTABLE' : consistency.reasonCode,
+            filenameExtension: extension || null,
+            detectedMime: magic.mime ?? null,
+            detectedExtension: magic.extension ?? null,
+            source: magic.source,
+            bytesExamined: magic.bytesExamined,
+            discrepancies: consistency.discrepancies,
+          },
+          storageVersionId,
+          sha256Hex: calculatedSha256,
+          sizeBytes: calculatedSize,
+          durationMs: Date.now() - t0,
+        });
+      }
+
       // 11. All enabled scans completed without error! Transition job to SUCCEEDED
       await completeScanJob(this.db, job.id, {
         workerId: this.workerId,
         now: this.now,
       });
+
+      // Best-effort audit record of the completed scan (hash-chained via audit_append).
+      // Failure to audit never changes the scan outcome; the decision engine is the gate.
+      try {
+        const verdicts = [clamavResult, yaraResult, archiveResult, polyglotResult]
+          .filter((r): r is NonNullable<typeof r> => Boolean(r))
+          .map((r) =>
+            String(
+              (r as { outcome?: string; status?: string }).outcome ??
+                (r as { status?: string }).status ??
+                'UNKNOWN',
+            ),
+          );
+        await this.db.query(
+          `SELECT audit_append('service', $1, 'scan.completed', $2::jsonb, $3::jsonb)`,
+          [
+            this.workerId,
+            JSON.stringify({ file_version_id: job.fileVersionId }),
+            JSON.stringify({
+              scanJobId: job.id,
+              sha256: calculatedSha256,
+              sizeBytes: calculatedSize,
+              durationMs,
+              outcomes: verdicts,
+            }),
+          ],
+        );
+      } catch (auditErr) {
+        this.logger.warn('Failed to append scan.completed audit event', {
+          jobId: job.id,
+          error: (auditErr as Error).message,
+        });
+      }
 
       this.logger.info('Scan job succeeded and verified', {
         jobId: job.id,

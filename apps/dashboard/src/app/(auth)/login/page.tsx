@@ -21,10 +21,16 @@ interface LoginFormData {
 }
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { user, login } = useAuth();
   const router = useRouter();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  React.useEffect(() => {
+    if (user) {
+      router.replace('/overview');
+    }
+  }, [user, router]);
 
   const {
     register,

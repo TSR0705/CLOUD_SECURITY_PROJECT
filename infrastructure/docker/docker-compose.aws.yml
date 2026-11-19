@@ -1,0 +1,36 @@
+# Track 4 (P25) overlay: run the scanner container against real AWS S3 instead of LocalStack.
+#
+# Used only by `scripts\start-dashboard.ps1 -Aws`, together with docker-compose.yml.
+# - The scanner reads the quarantine bucket in ap-southeast-2 through its own role: its bootstrap
+#   key (secrets/aws/scanner.credentials, mounted read-only) can only call sts:AssumeRole on
+#   sug-scanner, and the AWS SDK then uses 1-hour temporary credentials.
+# - Reaching S3 needs outbound network, so in this mode the scanner also joins the `egress`
+#   network. Locally it stays on the internal-only `scan` network. A production deployment would
+#   restrict this to an S3 VPC endpoint (see docs/track4).
+services:
+  scanner:
+    networks:
+      - scan
+      - egress
+    environment:
+      POSTGRES_DB: ${SUG_DB:-sug}
+      AWS_REGION: ${SUG_AWS_REGION:?run through start-dashboard.ps1 -Aws}
+      S3_ENDPOINT: ${SUG_S3_ENDPOINT:?run through start-dashboard.ps1 -Aws}
+      S3_QUARANTINE_BUCKET: ${SUG_S3_QUARANTINE:?run through start-dashboard.ps1 -Aws}
+      S3_CLEAN_BUCKET: ${SUG_S3_CLEAN:?run through start-dashboard.ps1 -Aws}
+      S3_AUDIT_BUCKET: ${SUG_S3_AUDIT:?run through start-dashboard.ps1 -Aws}
+      SUG_AWS_CREDENTIAL_SOURCE: profile
+      AWS_PROFILE: sug-scanner
+      AWS_CONFIG_FILE: /run/secrets/aws_config
+      AWS_SHARED_CREDENTIALS_FILE: /run/secrets/aws_scanner_credentials
+    secrets:
+      - source: aws_config
+        mode: 0444
+      - source: aws_scanner_credentials
+        mode: 0444
+
+secrets:
+  aws_config:
+    file: ../../secrets/aws/config
+  aws_scanner_credentials:
+    file: ../../secrets/aws/scanner.credentials

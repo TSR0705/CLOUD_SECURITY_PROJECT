@@ -208,10 +208,17 @@ describe('Phase P13: Scanner Worker Identity Verification & Execution (DoD Suite
     const resultRow = await adminPool.query(
       `SELECT scan_job_id, file_version_id, check_id, engine, outcome, reason_code,
               scanned_storage_version_id, scanned_sha256, scanned_size, evidence
-       FROM scan_results WHERE scan_job_id = $1`,
+       FROM scan_results WHERE scan_job_id = $1 AND check_id = 'scanner.skeleton'`,
       [jobId],
     );
     expect(resultRow.rows.length).toBe(1);
+    // The content-type check (scanner.magic) is also recorded against the same exact version.
+    const magicRow = await adminPool.query(
+      `SELECT scanned_storage_version_id FROM scan_results
+        WHERE scan_job_id = $1 AND check_id = 'scanner.magic'`,
+      [jobId],
+    );
+    expect(magicRow.rows.map((r) => r.scanned_storage_version_id)).toEqual([obj.versionId]);
     const row = resultRow.rows[0];
     expect(row.file_version_id).toBe(fileVersionId);
     expect(row.engine).toBe('scanner.skeleton');

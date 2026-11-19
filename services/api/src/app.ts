@@ -22,8 +22,8 @@ import { PolicyService } from './policy/policy-service.js';
 import { policyRoutes } from './routes/policy.js';
 import { UploadSessionService } from './upload/session-service.js';
 import { uploadSessionRoutes } from './routes/upload-session.js';
-import { derivePublicKeyPem } from './auth/jwt.js';
-import { createS3Provider, type StorageProvider } from '@sug/storage';
+import { derivePublicKeyPem, verifyDashboardToken } from './auth/jwt.js';
+import { createS3Provider, resolveS3ConnectionOptions, type StorageProvider } from '@sug/storage';
 import { StreamingUploadService } from './upload/streaming-service.js';
 import { uploadRoutes } from './routes/upload.js';
 import { scansRoutes } from './routes/scans.js';
@@ -32,6 +32,7 @@ import { filesRoutes } from './routes/files.js';
 import { auditRoutes } from './routes/audit.js';
 import { LocalKeyProvider, type KeyProvider } from '@sug/crypto';
 import pg from 'pg';
+import { dashboardRoutes } from './dashboard/index.js';
 
 export interface AppOptions {
   config?: Config | undefined;
@@ -49,8 +50,14 @@ export interface AppOptions {
   logger?: boolean | object | undefined;
   rateLimitMax?: number | undefined;
   rateLimitTimeWindow?: string | number | undefined;
+  /** Per-user budget for requests carrying a valid dashboard JWT (default 600 / window). */
+  dashboardRateLimitMax?: number | undefined;
   checkpointPrivateKeyPem?: string | undefined;
   checkpointPublicKeyPem?: string | undefined;
+  /** Register the operator dashboard API (P31–P34). Default true. */
+  dashboard?: boolean | undefined;
+  /** Run the background health telemetry sampler. Default: only outside NODE_ENV=test. */
+  telemetrySampler?: boolean | undefined;
 }
 
 const REQUEST_ID_MAX_LENGTH = 64;
@@ -129,8 +136,25 @@ export async function createApp(options: AppOptions = {}): Promise<FastifyInstan
   });
 
   // 3. In-Memory Rate Limiting
+  // Requests with a verified dashboard JWT are counted per user (the console runs several live
+  // queries per screen, all from the same proxy IP); everything else is counted per client IP.
+  const rateLimitPublicKey = derivePublicKeyPem(config.secrets.jwtPrivateKey);
+  const anonMax = options.rateLimitMax ?? 100;
+  const userMax = options.dashboardRateLimitMax ?? Math.max(anonMax, 600);
   await app.register(rateLimit, {
-    max: options.rateLimitMax ?? 100,
+    keyGenerator: async (req) => {
+      const h = req.headers.authorization;
+      if (typeof h === 'string' && h.startsWith('Bearer ') && h.split('.').length === 3) {
+        try {
+          const claims = await verifyDashboardToken(h.slice(7), rateLimitPublicKey);
+          return `user:${claims.sub}`;
+        } catch {
+          /* not a dashboard token (upload token, API key, expired) — fall back to the IP */
+        }
+      }
+      return `ip:${req.ip}`;
+    },
+    max: (_req, key) => (key.startsWith('user:') ? userMax : anonMax),
     timeWindow: options.rateLimitTimeWindow ?? '1 minute',
     allowList: (req) => {
       // Exclude liveness and readiness probes from global rate limiting
@@ -291,16 +315,15 @@ export async function createApp(options: AppOptions = {}): Promise<FastifyInstan
   // 12. Streaming Quarantine Upload Routes (P10)
   const storageProvider =
     options.storageProvider ??
-    createS3Provider({
-      endpoint: config.storage.s3.endpoint,
-      region: config.storage.s3.region,
-      credentials: {
+    createS3Provider(
+      resolveS3ConnectionOptions({
+        endpoint: config.storage.s3.endpoint,
+        region: config.storage.s3.region,
         accessKeyId: config.storage.services.api.accessKeyId,
         secretAccessKey:
           config.secrets.services?.api?.secretAccessKey ?? config.secrets.awsSecretAccessKey ?? '',
-      },
-      forcePathStyle: true,
-    });
+      }),
+    );
 
   const streamingUploadService =
     options.streamingUploadService ??
@@ -365,6 +388,30 @@ export async function createApp(options: AppOptions = {}): Promise<FastifyInstan
     checkpointPrivateKeyPem: checkpointPrivateKey,
     checkpointPublicKeyPem: checkpointPublicKey,
   });
+
+  // 17. Operator dashboard API (Track 5: P31–P34)
+  if (options.dashboard !== false) {
+    await app.register(async (scope) => {
+      await dashboardRoutes(scope, {
+        db: authDb,
+        jwtPublicKeyPem,
+        jwtPrivateKeyPem: config.secrets.jwtPrivateKey,
+        storageProvider,
+        keyProvider,
+        policyService,
+        uploadSessionService,
+        readinessDb: db,
+        readinessStorage: storage,
+        nodeEnv: config.nodeEnv,
+        clamavHost: process.env.CLAMAV_HOST ?? '127.0.0.1',
+        clamavPort: parseInt(process.env.CLAMAV_PORT ?? '3310', 10),
+        telemetryIntervalMs: process.env.SUG_TELEMETRY_INTERVAL_MS
+          ? parseInt(process.env.SUG_TELEMETRY_INTERVAL_MS, 10)
+          : undefined,
+        startTelemetrySampler: options.telemetrySampler ?? config.nodeEnv !== 'test',
+      });
+    });
+  }
 
   // Clean shutdown hook
   app.addHook('onClose', async () => {

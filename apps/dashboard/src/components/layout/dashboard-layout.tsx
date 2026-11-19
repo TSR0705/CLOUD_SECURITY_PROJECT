@@ -1,7 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { ShieldOff } from 'lucide-react';
+import { NAVIGATION_GROUPS } from '../../lib/constants/navigation';
 import { TopHeader } from './top-header';
 import { Sidebar } from './sidebar';
 import { MobileDrawer } from './mobile-drawer';
@@ -14,14 +17,21 @@ export interface DashboardLayoutProps {
 }
 
 export function DashboardLayout({ children, className }: DashboardLayoutProps) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const navItem = NAVIGATION_GROUPS.flatMap((g) => g.items).find(
+    (i) => pathname === i.href || pathname.startsWith(`${i.href}/`),
+  );
+  const denied = Boolean(
+    user && navItem?.requiredRoles?.length && !navItem.requiredRoles.includes(user.role),
+  );
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   // Authentication guard: redirect to /login if unauthenticated
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.push('/login');
+      router.replace('/login');
     }
   }, [isLoading, isAuthenticated, router]);
 
@@ -44,7 +54,7 @@ export function DashboardLayout({ children, className }: DashboardLayoutProps) {
   return (
     <div
       className={cn(
-        'min-h-screen w-full bg-[#0b0c0b] bg-dotted-grid text-neutral-100 flex flex-col p-3 sm:p-5 md:p-6 lg:p-7 antialiased selection:bg-[#d2f84b] selection:text-[#0a0b0a]',
+        'h-dvh w-full overflow-hidden bg-[#0b0c0b] bg-dotted-grid text-neutral-100 flex flex-col px-3 pt-2 sm:px-4 lg:px-5 lg:pt-3 antialiased selection:bg-[#d2f84b] selection:text-[#0a0b0a]',
         className,
       )}
     >
@@ -52,17 +62,37 @@ export function DashboardLayout({ children, className }: DashboardLayoutProps) {
       <TopHeader onOpenMobileDrawer={() => setMobileDrawerOpen(true)} />
 
       {/* Main Grid Frame: Left Sidebar + Page Content Canvas */}
-      <div className="flex flex-1 gap-3 sm:gap-5 md:gap-6 lg:gap-7 mt-1.5 sm:mt-2 md:mt-2.5 overflow-hidden">
+      <div className="flex flex-1 min-h-0 gap-3 sm:gap-4 lg:gap-5 mt-1 overflow-hidden">
         {/* Left Sidebar (Icon-Only Navigation, hidden on small screens) */}
-        <Sidebar className="hidden lg:flex" />
+        <Sidebar className="hidden lg:flex h-full" />
 
         {/* Page Content Viewport */}
         <main
           id="main-content"
           role="main"
-          className="flex-1 overflow-y-auto overflow-x-hidden min-w-0 pr-0.5"
+          className="flex-1 h-full min-h-0 overflow-y-auto overflow-x-hidden min-w-0 pr-1 pb-6 scroll-smooth"
         >
-          {children}
+          {denied ? (
+            <div
+              className="flex min-h-[60vh] flex-col items-center justify-center gap-3 rounded-2xl border border-[#242724] bg-[#141614] p-8 text-center"
+              role="alert"
+            >
+              <ShieldOff className="h-8 w-8 text-[#e8b84c]" />
+              <h2 className="text-lg font-bold text-white">Access restricted</h2>
+              <p className="max-w-md text-xs text-neutral-400">
+                {navItem?.title} requires the {navItem?.requiredRoles?.join(' or ')} role. You are
+                signed in as {user?.role}. The API enforces the same rule.
+              </p>
+              <Link
+                href="/overview"
+                className="rounded-xl bg-[#d2f84b] px-4 py-2 text-xs font-bold text-black hover:bg-[#e2fa6c]"
+              >
+                Back to Overview
+              </Link>
+            </div>
+          ) : (
+            children
+          )}
         </main>
       </div>
 

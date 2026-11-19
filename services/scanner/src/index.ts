@@ -5,7 +5,8 @@
 
 import pg from 'pg';
 import { loadConfig, getServiceStorageCredentials } from '@sug/shared/config';
-import { createS3Provider } from '@sug/storage';
+import { startHeartbeat } from '@sug/shared';
+import { createS3Provider, resolveS3ConnectionOptions } from '@sug/storage';
 import { ClamAvScanner, YaraScanner } from '@sug/scanner';
 import { ScannerWorker } from './worker.js';
 
@@ -49,15 +50,14 @@ export async function startScanner(options: ScannerRunnerOptions = {}): Promise<
   const pool = options.pool ?? new pg.Pool({ connectionString: dbUrl });
 
   const storageCreds = getServiceStorageCredentials(config, 'scanner');
-  const storageProvider = createS3Provider({
-    endpoint: config.storage.s3.endpoint,
-    region: config.storage.s3.region,
-    credentials: {
+  const storageProvider = createS3Provider(
+    resolveS3ConnectionOptions({
+      endpoint: config.storage.s3.endpoint,
+      region: config.storage.s3.region,
       accessKeyId: storageCreds.accessKeyId,
       secretAccessKey: storageCreds.secretAccessKey ?? '',
-    },
-    forcePathStyle: true,
-  });
+    }),
+  );
 
   const clamavHost = process.env.CLAMAV_HOST ?? 'localhost';
   const clamavPort = parseInt(process.env.CLAMAV_PORT ?? '3310', 10);
@@ -85,6 +85,12 @@ export async function startScanner(options: ScannerRunnerOptions = {}): Promise<
     });
 
   worker.start();
+
+  // Liveness heartbeat for the dashboard health view (service_heartbeats, migration 015).
+  const heartbeat = startHeartbeat(pool, 'scanner', worker.workerId, {
+    details: () => ({ running: worker.isRunning(), pollIntervalMs: pollIntervalMs ?? null }),
+    onError: (err) => console.warn(`[sug-scanner] heartbeat failed: ${err.message}`),
+  });
 
   const enableHealth = options.enableHealthServer ?? true;
   const healthPort = options.healthPort ?? parseInt(process.env.SCANNER_HEALTH_PORT ?? '3001', 10);
@@ -130,6 +136,7 @@ export async function startScanner(options: ScannerRunnerOptions = {}): Promise<
       if (healthServer) {
         healthServer.close();
       }
+      heartbeat.stop();
       await worker.stop();
       await pool.end();
       process.exit(0);

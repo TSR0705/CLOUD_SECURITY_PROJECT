@@ -1,278 +1,301 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { TwoToneHeader } from '../../../components/ui/two-tone-header';
 import { UploadDropzone } from '../../../components/upload/upload-dropzone';
 import { UploadPipeline } from '../../../components/upload/upload-pipeline';
 import { CurrentUploadCard } from '../../../components/upload/current-upload-card';
 import { RecentUploadsTable } from '../../../components/upload/recent-uploads-table';
-import { FileDetailsModal } from '../../../components/files/file-details-modal';
 import {
-  CANONICAL_CURRENT_UPLOAD,
-  CANONICAL_RECENT_UPLOADS,
-  CANONICAL_SUMMARY_METRICS,
-} from '../../../lib/data/fixtures';
-import { filesService, formatBytes } from '../../../lib/api/files-service';
+  FileInspectionModal,
+  downloadTrustedAction,
+} from '../../../components/inspection/file-inspection-modal';
+import { filesService } from '../../../lib/api/files-service';
+import { dashboardService } from '../../../lib/api/dashboard-service';
+import { settingsService } from '../../../lib/api/settings-service';
+import { storageService } from '../../../lib/api/storage-service';
+import { ApiError, errorMessage } from '../../../lib/api/client';
+import {
+  formatBytes,
+  GATEWAY_MAX_FILE_SIZE_BYTES,
+  extensionsForTypes,
+} from '../../../lib/files/file-utils';
+import { usePointInTime } from '../../../lib/range/range-context';
+import { useAuth } from '../../../lib/auth/context';
 import type {
-  FileItem,
-  PipelineStage,
   CurrentUploadProgress,
+  PipelineStage,
   UploadProgress,
 } from '../../../lib/types/files';
 
+const TIMEFRAME_TO_RANGE: Record<string, string | undefined> = {
+  Today: 'Today',
+  Week: 'Last 7 Days',
+  Month: 'Last 30 Days',
+  'All Time': undefined,
+};
+
 export default function UploadPage() {
-  // Current Upload state: initialized with canonical demonstration state from Ref Image 1
-  const [currentUpload, setCurrentUpload] = useState<CurrentUploadProgress | null>(
-    CANONICAL_CURRENT_UPLOAD,
-  );
-  const [activeStage, setActiveStage] = useState<PipelineStage | null>('scan');
-  const [isUploading, setIsUploading] = useState<boolean>(false);
-  const [isCancelling, setIsCancelling] = useState<boolean>(false);
+  usePointInTime();
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  const [currentUpload, setCurrentUpload] = useState<CurrentUploadProgress | null>(null);
+  const [activeStage, setActiveStage] = useState<PipelineStage | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [appId, setAppId] = useState<string>('');
 
-  // Table state: initialized with canonical demonstration state from Ref Image 1
-  const [recentFiles, setRecentFiles] = useState<FileItem[]>(CANONICAL_RECENT_UPLOADS);
-  const [totalCount, setTotalCount] = useState<number>(CANONICAL_SUMMARY_METRICS.totalFiles);
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const [searchTerm, setSearchTerm] = useState<string>('');
-  const [timeframe, setTimeframe] = useState<string>('Week');
-  const [pageFiles, setPageFiles] = useState<FileItem[]>([]);
-  const [filteredTotal, setFilteredTotal] = useState<number | null>(null);
-  const [isLoadingPage, setIsLoadingPage] = useState<boolean>(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [debounced, setDebounced] = useState('');
+  const [timeframe, setTimeframe] = useState('Week');
+  const [decision, setDecision] = useState('All');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const cancelAllRef = useRef(false);
 
-  // Modal inspection state
-  const [selectedFile, setSelectedFile] = useState<FileItem | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-
-  // AbortController ref for in-flight upload cancellation
-  const abortControllerRef = useRef<AbortController | null>(null);
-
-  const isFiltered = Boolean(searchTerm.trim()) || timeframe !== 'Week' || currentPage > 1;
-
-  // Fetch page files when navigating to page > 1 or when search/timeframe changes
   useEffect(() => {
-    let isSubscribed = true;
+    const t = setTimeout(() => setDebounced(searchTerm.trim()), 250);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
+  useEffect(() => () => abortRef.current?.abort(), []);
 
-    async function loadPage() {
-      if (!isFiltered && currentPage === 1) {
-        setIsLoadingPage(false);
-        setFilteredTotal(null);
-        return;
-      }
-
-      setIsLoadingPage(true);
-      try {
-        const filters: { page: number; pageSize: number; search: string; dateRange?: string } = {
-          page: currentPage,
-          pageSize: 5,
-          search: searchTerm,
-        };
-        if (timeframe !== 'Week') {
-          filters.dateRange = timeframe;
-        }
-
-        const response = await filesService.getFiles(filters);
-        if (isSubscribed) {
-          setPageFiles(response.files);
-          setFilteredTotal(response.total);
-        }
-      } catch (err) {
-        console.error('Failed to load page data:', err);
-      } finally {
-        if (isSubscribed) {
-          setIsLoadingPage(false);
-        }
-      }
-    }
-
-    void loadPage();
-
-    return () => {
-      isSubscribed = false;
-    };
-  }, [currentPage, searchTerm, timeframe, isFiltered]);
-
-  // Clean up abort controller on unmount
+  const apps = useQuery({
+    queryKey: ['applications'],
+    queryFn: () => dashboardService.getApplications(),
+  });
   useEffect(() => {
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
+    if (!appId && apps.data?.defaultApplicationId) setAppId(apps.data.defaultApplicationId);
+  }, [apps.data, appId]);
+  const uploadApps = (apps.data?.applications ?? []).filter((a) => a.canUpload);
+
+  const settings = useQuery({
+    queryKey: ['settings', appId],
+    queryFn: () => settingsService.getSettings(appId),
+    enabled: Boolean(appId),
+  });
+  const limits = settings.data?.uploadLimits;
+  const uploadsEnabled = settings.data?.configuration.allowFileUploads ?? true;
+
+  const recent = useQuery({
+    queryKey: ['files', 'recent', { currentPage, debounced, timeframe, decision }],
+    queryFn: () =>
+      filesService.getFiles({
+        page: currentPage,
+        pageSize: 5,
+        search: debounced || undefined,
+        dateRange: TIMEFRAME_TO_RANGE[timeframe],
+        decision: decision === 'All' ? undefined : decision,
+      }),
+    placeholderData: keepPreviousData,
+    refetchInterval: 15_000,
+  });
+
+  const disabledReason =
+    user?.role === 'auditor'
+      ? 'Auditors have read-only access; uploads need the admin or analyst role.'
+      : apps.isLoading
+        ? 'Loading applications…'
+        : uploadApps.length === 0
+          ? 'No application can accept uploads (needs an active policy and an active upload API key — run the dashboard bootstrap).'
+          : !uploadsEnabled
+            ? 'Uploads are disabled in Settings → System Configuration.'
+            : null;
+
+  const handleFilesSelected = useCallback(
+    async (files: File[]) => {
+      if (files.length === 0) return;
+      abortRef.current?.abort();
+      cancelAllRef.current = false;
+      setUploadError(null);
+      setIsUploading(true);
+      setIsCancelling(false);
+      const failures: string[] = [];
+      for (let i = 0; i < files.length; i++) {
+        if (cancelAllRef.current) break;
+        const file = files[i]!;
+        const tag = files.length > 1 ? ` (${i + 1}/${files.length})` : '';
+        const controller = new AbortController();
+        abortRef.current = controller;
+        setCurrentUpload({
+          fileName: `${file.name}${tag}`,
+          fileSizeBytes: file.size,
+          formattedSize: formatBytes(file.size),
+          progressPercent: 0,
+          activeStage: 'upload',
+          statusText: 'Preparing upload…',
+        });
+        setActiveStage('upload');
+        try {
+          const outcome = await filesService.upload(
+            file,
+            (p: UploadProgress) => {
+              setCurrentUpload((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      progressPercent: p.percentage,
+                      activeStage: p.stage,
+                      statusText: p.statusText,
+                    }
+                  : prev,
+              );
+              setActiveStage(p.stage);
+            },
+            controller.signal,
+            appId || undefined,
+          );
+          const d = outcome.file?.decision;
+          if (outcome.file?.lifecycleStatus === 'PROMOTED')
+            toast.success(`${file.name} promoted to trusted storage`);
+          else if (d === 'BLOCK')
+            toast.error(`${file.name} blocked — ${outcome.file?.scanResult.label ?? ''}`);
+          else if (d === 'QUARANTINE') toast.warning(`${file.name} held for analyst review`);
+          else if (d === 'ERROR')
+            toast.error(`${file.name}: pipeline error, file stays in quarantine`);
+        } catch (err) {
+          if (err instanceof ApiError && err.status === 499) {
+            toast.message(files.length - i > 1 ? 'Upload queue cancelled' : 'Upload cancelled');
+            setCurrentUpload(null);
+            setActiveStage(null);
+            break;
+          }
+          failures.push(`${file.name}: ${errorMessage(err)}`);
+          setCurrentUpload((prev) =>
+            prev ? { ...prev, statusText: `Rejected — ${errorMessage(err)}` } : prev,
+          );
+        }
+        await qc.invalidateQueries({ queryKey: ['files'] });
       }
-    };
-  }, []);
-
-  // Determine files to display in table
-  const displayedRecentFiles = useMemo(() => {
-    if (isFiltered) {
-      return pageFiles;
-    }
-    return recentFiles.slice(0, 5);
-  }, [isFiltered, pageFiles, recentFiles]);
-
-  const effectiveTotalCount = filteredTotal ?? totalCount;
-
-  // Handle file selection from dropzone or browse picker
-  const handleFilesSelected = useCallback(async (files: File[]) => {
-    const file = files[0];
-    if (!file) return;
-
-    // Abort existing in-flight upload if any
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-
-    setUploadError(null);
-    setIsUploading(true);
-    setIsCancelling(false);
-
-    // Initialize upload stream
-    setCurrentUpload({
-      fileName: file.name,
-      fileSizeBytes: file.size,
-      formattedSize: formatBytes(file.size),
-      progressPercent: 0,
-      activeStage: 'upload',
-      statusText: `${formatBytes(file.size)} • Connecting to Secure Ingestion Gateway...`,
-      isCancelled: false,
-    });
-    setActiveStage('upload');
-
-    try {
-      const resultFile = await filesService.simulateUpload(
-        file,
-        (progress: UploadProgress) => {
-          setCurrentUpload((prev) => {
-            if (!prev) return null;
-            return {
-              ...prev,
-              progressPercent: progress.percentage,
-              activeStage: progress.stage,
-              statusText: `${formatBytes(file.size)} • ${progress.statusText}`,
-            };
-          });
-          setActiveStage(progress.stage);
-        },
-        controller.signal,
-      );
-
-      // Prepend to recent files on successful upload
-      setRecentFiles((prev) => [resultFile, ...prev.filter((f) => f.id !== resultFile.id)]);
-      setTotalCount((prev) => prev + 1);
+      await qc.invalidateQueries({ queryKey: ['dashboard'] });
+      if (failures.length) setUploadError(failures.join(' · '));
       setIsUploading(false);
-      abortControllerRef.current = null;
-    } catch (err: unknown) {
-      if ((err as Error)?.name === 'AbortError') {
-        // Handled cleanly via user cancellation
-        setCurrentUpload(null);
-        setActiveStage(null);
-        setIsUploading(false);
-        setIsCancelling(false);
-        abortControllerRef.current = null;
-      } else {
-        setUploadError((err as Error)?.message || 'Upload failed unexpectedly');
-        setIsUploading(false);
-        abortControllerRef.current = null;
-      }
-    }
-  }, []);
+      setIsCancelling(false);
+      abortRef.current = null;
+    },
+    [appId, qc],
+  );
 
-  // Handle cancellation action
-  const handleCancelUpload = useCallback(() => {
-    if (abortControllerRef.current) {
+  const handleCancel = useCallback(() => {
+    if (abortRef.current) {
       setIsCancelling(true);
-      abortControllerRef.current.abort();
+      cancelAllRef.current = true;
+      abortRef.current.abort();
     } else {
-      // Clear demonstration snapshot cleanly
       setCurrentUpload(null);
       setActiveStage(null);
     }
   }, []);
 
-  // Handle View File details
-  const handleViewFile = useCallback((file: FileItem) => {
-    setSelectedFile(file);
-    setIsModalOpen(true);
-  }, []);
-
-  // Handle search term change
-  const handleSearch = useCallback((term: string) => {
-    setSearchTerm(term);
-    setCurrentPage(1);
-  }, []);
-
-  // Handle timeframe change
-  const handleTimeframeChange = useCallback((tf: string) => {
-    setTimeframe(tf);
-    setCurrentPage(1);
-  }, []);
-
-  // Handle pagination page change
-  const handlePageChange = useCallback((page: number) => {
-    setCurrentPage(page);
-  }, []);
+  const typeLabels = limits
+    ? [
+        ...limits.allowedFileTypes,
+        ...limits.otherAllowedExtensions.map((e) => e.replace(/^\./, '').toUpperCase()),
+      ]
+    : [];
 
   return (
     <div className="space-y-6">
-      {/* Two-Tone Header */}
       <TwoToneHeader
         primaryTitle="Upload"
         accentTitle="Center"
         subtitle="Upload, scan and secure your files."
+        actions={
+          uploadApps.length > 1 ? (
+            <label className="flex items-center gap-2 text-xs text-neutral-400">
+              <span>Application</span>
+              <select
+                value={appId}
+                onChange={(e) => setAppId(e.target.value)}
+                disabled={isUploading}
+                className="rounded-lg border border-[#242724] bg-[#191b19] px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#d2f84b]"
+              >
+                {uploadApps.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} (policy v{a.policyVersion})
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : undefined
+        }
       />
 
-      {/* 2-Column Upper Grid: Dropzone and Pipeline + Current Upload */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-        {/* Left Column: Drag & Drop Dropzone */}
         <UploadDropzone
-          onFilesSelected={handleFilesSelected}
+          onFilesSelected={(f) => void handleFilesSelected(f)}
           isUploading={isUploading}
           error={uploadError}
           onClearError={() => setUploadError(null)}
+          maxSizeBytes={limits?.maxFileSizeBytes ?? GATEWAY_MAX_FILE_SIZE_BYTES}
+          allowedExtensions={
+            limits ? extensionsForTypes(limits.allowedFileTypes, limits.otherAllowedExtensions) : []
+          }
+          supportedLabel={settings.isLoading ? 'loading policy…' : typeLabels.join(', ')}
+          disabledReason={disabledReason}
         />
 
-        {/* Right Column: Upload Pipeline Stepper & Current Upload Card */}
-        <div className="flex flex-col gap-5 justify-between">
+        <div className="flex flex-col gap-5">
           <UploadPipeline
             currentStage={activeStage}
             progressPercent={currentUpload?.progressPercent}
           />
-
           <CurrentUploadCard
             fileName={currentUpload?.fileName}
             formattedSize={currentUpload?.formattedSize}
-            statusLabel={currentUpload?.statusText}
             statusText={currentUpload?.statusText}
             progressPercent={currentUpload?.progressPercent ?? 0}
-            onCancel={handleCancelUpload}
+            onCancel={handleCancel}
             isCancelling={isCancelling}
             isIdle={!currentUpload}
+            isActive={isUploading}
+            className="flex-1"
           />
         </div>
       </div>
 
-      {/* Bottom Full-Width Recent Uploads Table Card */}
       <RecentUploadsTable
-        files={displayedRecentFiles}
-        totalCount={effectiveTotalCount}
+        files={recent.data?.files ?? []}
+        totalCount={recent.data?.total ?? 0}
         currentPage={currentPage}
         pageSize={5}
-        onPageChange={handlePageChange}
-        onSearch={handleSearch}
+        onPageChange={setCurrentPage}
+        onSearch={(term) => {
+          setSearchTerm(term);
+          setCurrentPage(1);
+        }}
         searchTerm={searchTerm}
-        onTimeframeChange={handleTimeframeChange}
+        onTimeframeChange={(tf) => {
+          setTimeframe(tf);
+          setCurrentPage(1);
+        }}
         timeframe={timeframe}
-        onViewFile={handleViewFile}
-        isLoading={isLoadingPage}
+        decisionFilter={decision}
+        onDecisionFilterChange={(d) => {
+          setDecision(d);
+          setCurrentPage(1);
+        }}
+        onViewFile={(f) => setSelectedId(f.id)}
+        isLoading={recent.isLoading || recent.isFetching}
       />
+      {recent.isError && (
+        <p className="text-xs text-[#ef5555]">
+          Could not load uploads: {errorMessage(recent.error)}
+        </p>
+      )}
 
-      {/* File Details Forensic Modal */}
-      <FileDetailsModal
-        file={selectedFile}
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+      <FileInspectionModal
+        fileId={selectedId}
+        onClose={() => setSelectedId(null)}
+        actions={[
+          downloadTrustedAction(
+            (id, name) => storageService.downloadFile(id, name),
+            (m) => toast.error(`Download failed: ${m}`),
+          ),
+        ]}
       />
     </div>
   );

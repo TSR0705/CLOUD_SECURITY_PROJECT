@@ -1,0 +1,106 @@
+﻿Secure Upload Gateway - P25 pipeline evidence on TSR-LAPTOP
+Date: 2026-11-18 23:59:05 +05:30   Region: ap-southeast-2   Database: sug_aws
+
+== 1. Decisions recorded by the gateway (database) ==
+               file               |  status   |  decision  |            reason             |    quarantine_bucket    |  s3_version  |  sha256_prefix   |            clean_copy             
+----------------------------------+-----------+------------+-------------------------------+-------------------------+--------------+------------------+-----------------------------------
+ clean-animation.gif              | PROMOTED  | ALLOW      | ALL_CHECKS_PASSED             | sug-quarantine-4ad427c8 | eohbQUGLtODs | e80001e754df766a | sug-clean-4ad427c8 v=_iDmPYggLup0
+ clean-budget.csv                 | PROMOTED  | ALLOW      | ALL_CHECKS_PASSED             | sug-quarantine-4ad427c8 | gr.4qrqFobjD | 517cbb8060526e8e | sug-clean-4ad427c8 v=mkX6Lkz7lpRJ
+ clean-contract.docx              | PROMOTED  | ALLOW      | ALL_CHECKS_PASSED             | sug-quarantine-4ad427c8 | UOXK2S50FDL8 | 9970c1407449cc48 | sug-clean-4ad427c8 v=mJwVjssqq6i9
+ clean-meeting-notes.txt          | PROMOTED  | ALLOW      | ALL_CHECKS_PASSED             | sug-quarantine-4ad427c8 | _dJM.oEONw7L | 17b885277f19dc45 | sug-clean-4ad427c8 v=t3ggAIZ6KtpL
+ clean-photo.jpg                  | PROMOTED  | ALLOW      | ALL_CHECKS_PASSED             | sug-quarantine-4ad427c8 | 3hyFleRaCaD0 | 473715a932e74c8d | sug-clean-4ad427c8 v=vcS3K1O1cuMF
+ clean-photo.png                  | PROMOTED  | ALLOW      | ALL_CHECKS_PASSED             | sug-quarantine-4ad427c8 | YkqSd6f5AzX4 | 75d73323a41b4948 | sug-clean-4ad427c8 v=qFsaizeNY9k_
+ clean-report.pdf                 | PROMOTED  | ALLOW      | ALL_CHECKS_PASSED             | sug-quarantine-4ad427c8 | 6c0DpCz3wgsi | 6f6ff988b4e29788 | sug-clean-4ad427c8 v=mwPNjUjlE6YW
+ eicar-hidden-in-archive.zip      | BLOCKED   | BLOCK      | MALWARE_DETECTED              | sug-quarantine-4ad427c8 | jK.Y.NlU.XJW | 22e1d46f4d98b3db | 
+ eicar-hidden-in-word.docx        | BLOCKED   | BLOCK      | MALWARE_DETECTED              | sug-quarantine-4ad427c8 | JwbBlj1SbDKG | b48b4228a67f467e | 
+ eicar-test-virus.txt             | BLOCKED   | BLOCK      | MALWARE_DETECTED              | sug-quarantine-4ad427c8 | Ik93WhcRMdbY | 275a021bbfb6489e | 
+ webshell-avatar.gif              | BLOCKED   | BLOCK      | MALWARE_DETECTED              | sug-quarantine-4ad427c8 | ulY._eZs7BwS | f471d596785d028e | 
+ webshell-hidden-in-notes.txt     | BLOCKED   | BLOCK      | MALWARE_DETECTED              | sug-quarantine-4ad427c8 | csLgu8p93_zu | 109e274861071aec | 
+ webshell-in-photo-comment.jpg    | BLOCKED   | BLOCK      | MALWARE_DETECTED              | sug-quarantine-4ad427c8 | adbbi8GsXF8H | 99f0f464cc5ebe6e | 
+ fake-report-really-exe.pdf       | BLOCKED   | BLOCK      | EMBEDDED_EXECUTABLE_DETECTED  | sug-quarantine-4ad427c8 | gRvIqjuzAF2I | 54d57eb8311f3307 | 
+ photo-really-png.jpg             | IN_REVIEW | QUARANTINE | MAGIC_EXTENSION_MISMATCH      | sug-quarantine-4ad427c8 | zVqhEhj7cEWi | 75d73323a41b4948 | 
+ photo-with-exe-appended.png      | BLOCKED   | BLOCK      | EMBEDDED_EXECUTABLE_DETECTED  | sug-quarantine-4ad427c8 | gBD8_k_HVgoT | 897f6b4c70c1706a | 
+ readme-really-linux-program.txt  | BLOCKED   | BLOCK      | EMBEDDED_EXECUTABLE_DETECTED  | sug-quarantine-4ad427c8 | rNvqY4WNGB.Q | 477102343fa7f88a | 
+ excel-with-macro.xlsx            | BLOCKED   | BLOCK      | OOXML_MACRO_DETECTED          | sug-quarantine-4ad427c8 | lJPIyG9eK.Yv | 478ee90900ac2c60 | 
+ pdf-compressed-javascript.pdf    | BLOCKED   | BLOCK      | ACTIVE_CONTENT_DETECTED       | sug-quarantine-4ad427c8 | k6TLt_XX1rqk | 7ce435b82da9411b | 
+ pdf-launch-action.pdf            | BLOCKED   | BLOCK      | ACTIVE_CONTENT_DETECTED       | sug-quarantine-4ad427c8 | PCGx0zPbdMnX | 0ca9edfa748a274e | 
+ pdf-obfuscated-javascript.pdf    | BLOCKED   | BLOCK      | MALWARE_DETECTED              | sug-quarantine-4ad427c8 | gyAwD4HA81q2 | aeeefd5434ba7c82 | 
+ pdf-with-embedded-file.pdf       | BLOCKED   | BLOCK      | ACTIVE_CONTENT_DETECTED       | sug-quarantine-4ad427c8 | 8c6U1jXQswzi | ac6fc84716df8341 | 
+ pdf-with-javascript.pdf          | BLOCKED   | BLOCK      | ACTIVE_CONTENT_DETECTED       | sug-quarantine-4ad427c8 | ToMXtA4qDfsI | 975be891f445a82b | 
+ powershell-download-and-run.txt  | IN_REVIEW | QUARANTINE | MALWARE_DETECTED              | sug-quarantine-4ad427c8 | 5wNpO57vW21f | 0dd6b33cbc4ee838 | 
+ word-remote-template.docx        | IN_REVIEW | QUARANTINE | OOXML_EXTERNAL_RELATIONSHIP   | sug-quarantine-4ad427c8 | xYJZIBtykZIY | 65c5f36be9d5bca0 | 
+ word-with-macro.docx             | BLOCKED   | BLOCK      | OOXML_MACRO_DETECTED          | sug-quarantine-4ad427c8 | e_UNM88R.NET | b9a9d01644419d04 | 
+ zip-bomb-compression-ratio.zip   | BLOCKED   | BLOCK      | ARCHIVE_BOMB_DETECTED         | sug-quarantine-4ad427c8 | eHvd1dQTW7sH | 22d16b074795bdc5 | 
+ zip-bomb-overlapping-entries.zip | BLOCKED   | BLOCK      | OVERLAPPING_ENTRIES           | sug-quarantine-4ad427c8 | IXEv_KcYXzyo | f7692f99ef5ae8a0 | 
+ zip-bomb-streaming.zip           | BLOCKED   | BLOCK      | COMPRESSION_RATIO_EXCEEDED    | sug-quarantine-4ad427c8 | WWEy7_olvpe_ | b667f8e2ddc2b022 | 
+ zip-nested-too-deep.zip          | BLOCKED   | BLOCK      | NESTED_ARCHIVE_DEPTH_EXCEEDED | sug-quarantine-4ad427c8 | 7szQjSFR41cd | a04f2123678d1c51 | 
+ zip-password-protected.zip       | BLOCKED   | BLOCK      | MALWARE_DETECTED              | sug-quarantine-4ad427c8 | a2pPMSxigZP3 | 5f6b6be7a4152ce3 | 
+ zip-slip-path-traversal.zip      | BLOCKED   | BLOCK      | ZIP_SLIP_DETECTED             | sug-quarantine-4ad427c8 | Grz6lKeSNQeq | d7dee91b8f29244b | 
+ zip-with-hidden-exe.zip          | BLOCKED   | BLOCK      | EMBEDDED_EXECUTABLE_DETECTED  | sug-quarantine-4ad427c8 | 6n7Pzoz9NMTt | 4efb0568ab8c2afa | 
+ zip-with-symlink.zip             | BLOCKED   | BLOCK      | SYMLINK_FORBIDDEN             | sug-quarantine-4ad427c8 | nACA09WSY54d | f632e14559f66e36 | 
+ gif-zip-polyglot.gif             | BLOCKED   | BLOCK      | POLYGLOT_DETECTED             | sug-quarantine-4ad427c8 | FQiAAdy5jr43 | 7a74487cd1288f60 | 
+ jpeg-hidden-trailing-data.jpg    | BLOCKED   | BLOCK      | IMAGE_TRAILING_DATA_DETECTED  | sug-quarantine-4ad427c8 | rUgKHh0RrCom | 0cac2c196be44eb1 | 
+ jpeg-zip-polyglot.jpg            | BLOCKED   | BLOCK      | POLYGLOT_DETECTED             | sug-quarantine-4ad427c8 | EqeZ.VoWtCbJ | e10184dade9aa89f | 
+ pdf-zip-polyglot.pdf             | BLOCKED   | BLOCK      | POLYGLOT_DETECTED             | sug-quarantine-4ad427c8 | rGqdFo7wrZkk | cf128ab16ed92243 | 
+ png-hidden-trailing-data.png     | BLOCKED   | BLOCK      | IMAGE_TRAILING_DATA_DETECTED  | sug-quarantine-4ad427c8 | cFKja1wZ9mxq | f834ee628721a739 | 
+ '; DROP TABLE files;--.txt       | PROMOTED  | ALLOW      | ALL_CHECKS_PASSED             | sug-quarantine-4ad427c8 | gUjD.JBuCBtn | 82b2f597d0878097 | sug-clean-4ad427c8 v=rz2CiDoRCnBv
+(40 rows)
+
+
+== 2. Objects actually in S3 (read with the read-only sug-auditor role) ==
+-- sug-quarantine-4ad427c8
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/05b0ef18-84bc-44b2-97e2-9ab2aa6d6210	_dJM.oEONw7LCU6Ke4DK8uEA._14BsNX	45	2026-11-18T18:27:40+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/1a0dc240-e9ba-4f10-a3a8-e43ce7d6c7d5	PCGx0zPbdMnX1rPin42t8MaGPucZC1jJ	304	2026-11-18T18:28:16+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/2c6b7cc8-5b66-4ac4-87ec-4cda76f29a2e	csLgu8p93_zuNeaiJD37DNhY8NkarU3G	82	2026-11-18T18:28:01+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/2cf6dca8-cf9d-4c55-950f-f5cd6abfa382	cFKja1wZ9mxq_wlYsWCZwsQvRplP19Ln	112	2026-11-18T18:29:01+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/2d0cdbf9-544e-4225-ad60-4d3c830e5db5	k6TLt_XX1rqk9d8ajm3r8oXID8j1o8z6	343	2026-11-18T18:28:14+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/2fdbbf98-af06-4015-8dce-59c4a90bbf39	7szQjSFR41cd9d0FZlfLDVdT84P3kmeE	511	2026-11-18T18:28:41+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/3440fae8-3916-4119-98b1-80231d5de1fc	Grz6lKeSNQeq3gna2opfW6XKCI_VMRuE	253	2026-11-18T18:28:46+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/388dedae-feaa-4e78-bf08-1b64db0ddd88	gRvIqjuzAF2IX8KoicVLmgM3UiA2mYiF	512	2026-11-18T18:28:03+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/39ca636e-6da2-4b47-bc6f-0e0e7babf77d	lJPIyG9eK.Yv3bY76Sryk2r3SKe_suFs	587	2026-11-18T18:28:12+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/3bac4e6c-74cd-4cbc-9930-c5247dcfcc50	eohbQUGLtODsWie9vtq2lCpe5njOmJfV	14	2026-11-18T18:27:26+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/3bcaf17d-06ed-49a4-a2ba-7004c50bb213	zVqhEhj7cEWi5ak6W8vx7yJWMBm5TaVc	45	2026-11-18T18:28:07+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/433ae466-d11a-4a79-8732-c376a20ff246	ulY._eZs7BwSFrOGhhfmJxv9haxX2W5a	65	2026-11-18T18:27:58+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/45579877-dfbf-49f7-85cb-2616816e9945	5wNpO57vW21f64nZw9TO3wIsJ83vkvKI	80	2026-11-18T18:28:24+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/46e7e0d9-2953-4129-a907-bd9389e7260f	gBD8_k_HVgoTy_yXzzN7gMI9exLo2sSB	621	2026-11-18T18:28:08+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/5e77ebec-2cdc-439c-88e9-5104d30830dd	IXEv_KcYXzyoqKkXkA_1v3iFMkmCsv7g	282	2026-11-18T18:28:35+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/60a3f326-87a6-43e2-976a-8e035e615885	rUgKHh0RrComIHWBFwHNIQXiOAb6SDpo	55	2026-11-18T18:28:55+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/621f6465-e033-4bea-a97d-8041963c04bc	3hyFleRaCaD0luCBvCC4uPm9OJkyFWpY	22	2026-11-18T18:27:43+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/6fb443ce-967b-4b31-a5ae-fc987a49798c	adbbi8GsXF8HhjS7BoA.zLaauDy3kzj1	85	2026-11-18T18:28:02+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/798cb01c-1b26-461e-93b7-263d9843c019	Ik93WhcRMdbYFd93VjK7AZ5v5MET7ACa	68	2026-11-18T18:27:56+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/7ef01b3f-58f0-41d2-bc60-dc014388f5b4	rNvqY4WNGB.QXPF0o7hfXV4TRJfdte3V	256	2026-11-18T18:28:09+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/7f5b8b7d-01b8-45f1-9eff-96222bbaa038	xYJZIBtykZIYCmKbwL1JvD5SSgPA2KCQ	1461	2026-11-18T18:28:28+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/8245b0eb-6e5b-4a1e-bcc1-a75d7d2304fb	nACA09WSY54dHgxZG4TixAAvmT4tTmzZ	119	2026-11-18T18:28:50+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/90137669-44d6-40e8-a553-92b86bfa2b67	FQiAAdy5jr43m0S.3pxJAsMrRuyxSNZ3	158	2026-11-18T18:28:53+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/9c91157f-b711-4701-aac1-b36109d3ee91	gUjD.JBuCBtnduI572jlnvqRkN7RXDM5	43	2026-11-18T18:29:04+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/9d9bf5dc-f151-4291-bcc1-3b6f57e84b72	gyAwD4HA81q2UkQFJQbOIp.CTlXbxz31	315	2026-11-18T18:28:18+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/9e842660-2980-454f-96bc-29f8d7516124	e_UNM88R.NETRxAkaC1j2o.cQlXVzufA	675	2026-11-18T18:28:30+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/ae1a8f0f-33e1-463c-8fca-5d25bb3b1681	WWEy7_olvpe_to5arBFCedmluYfUTD3K	10331	2026-11-18T18:28:37+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/b3dd0c71-5e93-4b61-88ec-33c3c6f62169	ToMXtA4qDfsIfaeLi35lNErJssPWEgz9	295	2026-11-18T18:28:22+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/bc91a673-29f4-48ca-91d5-80b46138ea75	6n7Pzoz9NMTt86qVr2EOwgKofAReXO8U	260	2026-11-18T18:28:48+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/beea4048-c6e8-4f04-973d-856af48d0a87	rGqdFo7wrZkkefCgAbL1pJH7S_2aMJEI	574	2026-11-18T18:29:00+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/c7f2bf88-ada6-48d4-83f1-ef523a2dc7aa	UOXK2S50FDL8eywjXRMPEOd6C.yxyTYL	756	2026-11-18T18:27:36+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/c869eecf-f2dd-4d97-a147-44cd83c871a2	EqeZ.VoWtCbJnF1CSoQ.8u0n_BYKkuV2	167	2026-11-18T18:28:58+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/ca90d58a-9577-46ed-82ae-fdd3f7233248	JwbBlj1SbDKGUqghxORLe6U1W16yqs_w	1067	2026-11-18T18:27:53+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/cb68f8cc-1933-46a3-8137-be0229cf68b9	eHvd1dQTW7sHzck6PzNzhMTi865H6ZaK	1147	2026-11-18T18:28:33+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/d96d7def-a1f6-40b9-9b45-1f587f38b388	YkqSd6f5AzX4cFw.ip57sEMiSb4XBE59	45	2026-11-18T18:27:46+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/dd1a60ba-7c90-4e99-a6cc-7835cd61c04d	a2pPMSxigZP3tsciRsE1GfUcR3ywx6tx	126	2026-11-18T18:28:43+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/f2bb268c-0bfe-45ab-b502-765d8b013cf4	jK.Y.NlU.XJWKiGvhBS3ZqC28U_c_dMJ	326	2026-11-18T18:27:51+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/f9ac8192-e5d6-4f72-9b5a-75e05f1cbf15	gr.4qrqFobjDsmdfXrspV94gbCd20Eig	40	2026-11-18T18:27:33+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/fcd6bf8d-3206-40a1-8870-eb1c8b05160d	8c6U1jXQswzigp3A_atjSdIhN9XeVmEq	364	2026-11-18T18:28:19+00:00
+   incoming/01a1efda-d3d6-7681-b3e1-a106f6a151db/ff0b4905-c4cb-4516-a535-a98b6a6f43d1	6c0DpCz3wgsi8o_2QoEzRnhHV9H_1nZ8	430	2026-11-18T18:27:48+00:00
+   p25-selftest/20261118-233339.txt	Ei5BxXfGAYke5VP_lIHoqfF6QIbqJJwP	54	2026-11-18T18:03:49+00:00
+-- sug-clean-4ad427c8
+   objects/01a1efda-d3d6-7681-b3e1-a106f6a151db/26b693b6-c2a5-4923-99cf-438c661ef0e0	rz2CiDoRCnBvf9P7zqnrRmfB.FYf6oAn	118	2026-11-18T18:29:07+00:00
+   objects/01a1efda-d3d6-7681-b3e1-a106f6a151db/876e4494-ce79-4ed5-907d-0583505a9db3	qFsaizeNY9k_EVLCImxTU6VCmAAfU0I5	120	2026-11-18T18:27:47+00:00
+   objects/01a1efda-d3d6-7681-b3e1-a106f6a151db/b2a6f8e9-5c90-426c-ac76-d6d1bc6c18f7	_iDmPYggLup06nTZZifWoDL1hgHEYdlC	89	2026-11-18T18:27:32+00:00
+   objects/01a1efda-d3d6-7681-b3e1-a106f6a151db/c8e7b608-4932-465a-98bd-5b7172736216	t3ggAIZ6KtpLVmXBmYkKOeN9dcXAhHQ3	120	2026-11-18T18:27:42+00:00
+   objects/01a1efda-d3d6-7681-b3e1-a106f6a151db/cef80ed3-9a80-4c1b-8cbb-b8c1af7d32b2	mkX6Lkz7lpRJCjjTcRyWLQTYYEni_0Wl	115	2026-11-18T18:27:35+00:00
+   objects/01a1efda-d3d6-7681-b3e1-a106f6a151db/d31d1f09-c3cb-4288-b1e5-c4dcf920a1a4	vcS3K1O1cuMFTRTJl5OEqRkCl.MhgFQI	97	2026-11-18T18:27:45+00:00
+   objects/01a1efda-d3d6-7681-b3e1-a106f6a151db/eed8230b-45b6-4bac-9d47-520aab02a1ab	mJwVjssqq6i9kWW.s_CQyqVhDHuHWvWG	831	2026-11-18T18:27:39+00:00
+   objects/01a1efda-d3d6-7681-b3e1-a106f6a151db/f1398fe3-9e17-4d89-b842-1d6cc74f2182	mwPNjUjlE6YWri6M.vuBQuWVTMFNt4mx	505	2026-11-18T18:27:51+00:00
+   p25-selftest/20261118-233339.txt	QcihekP7vfStePYtDOUpbpzUIkhM2C.d	54	2026-11-18T18:03:56+00:00
+-- sug-audit-4ad427c8
+   p25-selftest/20261118-233339.txt	HTz7npA_BqrgO2b3bBDNwp4MXs87gyNJ	54	2026-11-18T18:03:58+00:00
+
+Read-only. Nothing was created or changed.

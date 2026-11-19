@@ -49,4 +49,12 @@ export {
 } from './quarantine.js';
 
 // S3 Provider implementation
-export { S3Provider, type S3ProviderOptions, createS3Provider } from './s3-provider.js';
+export {
+  S3Provider,
+  type S3ProviderOptions,
+  createS3Provider,
+  type S3ConnectionInput,
+  isAwsS3Endpoint,
+  usesAwsProfileCredentials,
+  resolveS3ConnectionOptions,
+} from './s3-provider.js';

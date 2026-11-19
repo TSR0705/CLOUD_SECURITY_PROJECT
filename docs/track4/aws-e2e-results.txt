@@ -1,0 +1,65 @@
+﻿Secure Upload Gateway - end-to-end test on real AWS S3 (ap-southeast-2) on TSR-LAPTOP
+Date: 2026-11-18 23:59:04 +05:30   Files: 47   Database: sug_aws
+
+== 00-safe-files ==
+  PROMOTED   clean-animation.gif                        Clean  [sandbox: PROMOTED, same]
+  PROMOTED   clean-budget.csv                           Clean  [sandbox: PROMOTED, same]
+  PROMOTED   clean-contract.docx                        Clean  [sandbox: PROMOTED, same]
+  PROMOTED   clean-meeting-notes.txt                    Clean  [sandbox: PROMOTED, same]
+  PROMOTED   clean-photo.jpg                            Clean  [sandbox: PROMOTED, same]
+  PROMOTED   clean-photo.png                            Clean  [sandbox: PROMOTED, same]
+  PROMOTED   clean-report.pdf                           Clean  [sandbox: PROMOTED, same]
+== 01-malware-signature ==
+  BLOCKED    eicar-hidden-in-archive.zip                Malware (EICAR)  [sandbox: BLOCKED, same]
+  BLOCKED    eicar-hidden-in-word.docx                  Malware (EICAR)  [sandbox: BLOCKED, same]
+  BLOCKED    eicar-test-virus.txt                       Malware (EICAR)  [sandbox: BLOCKED, same]
+== 02-web-shell-upload ==
+  REJECTED   cmd.jsp                                    Gate HTTP 400: Filename contains disguised executable extension  [sandbox: REJECTED, same]
+  REJECTED   shell.php                                  Gate HTTP 400: Extension '.php' is not permitted by policy  [sandbox: REJECTED, same]
+  BLOCKED    webshell-avatar.gif                        Malware (Win.Trojan.Hide-1)  [sandbox: BLOCKED, same]
+  BLOCKED    webshell-hidden-in-notes.txt               YARA: PHP web shell  [sandbox: BLOCKED, same]
+  BLOCKED    webshell-in-photo-comment.jpg              YARA: PHP web shell  [sandbox: BLOCKED, same]
+== 03-type-spoofing ==
+  BLOCKED    fake-report-really-exe.pdf                 Disguised / embedded executable  [sandbox: BLOCKED, same]
+  REJECTED   invoice.pdf.exe                            Gate HTTP 400: Extension '.exe' is explicitly blocked by policy  [sandbox: REJECTED, same]
+  IN_REVIEW  photo-really-png.jpg                       File type mismatch  [sandbox: IN_REVIEW, same]
+  BLOCKED    photo-with-exe-appended.png                Image trailing data detected  [sandbox: BLOCKED, same]
+  BLOCKED    readme-really-linux-program.txt            Disguised / embedded executable  [sandbox: BLOCKED, same]
+  REJECTED   setup.exe                                  Gate HTTP 400: Extension '.exe' is explicitly blocked by policy  [sandbox: REJECTED, same]
+== 04-malicious-documents ==
+  BLOCKED    excel-with-macro.xlsx                      Office macro detected  [sandbox: BLOCKED, same]
+  BLOCKED    pdf-compressed-javascript.pdf              Active content detected  [sandbox: BLOCKED, same]
+  BLOCKED    pdf-launch-action.pdf                      Active content detected  [sandbox: BLOCKED, same]
+  BLOCKED    pdf-obfuscated-javascript.pdf              Malware (Heuristics.PDF.ObfuscatedNameObject)  [sandbox: BLOCKED, same]
+  BLOCKED    pdf-with-embedded-file.pdf                 Active content detected  [sandbox: BLOCKED, same]
+  BLOCKED    pdf-with-javascript.pdf                    Active content detected  [sandbox: BLOCKED, same]
+  IN_REVIEW  powershell-download-and-run.txt            YARA: Download-and-run script  [sandbox: IN_REVIEW, same]
+  IN_REVIEW  word-remote-template.docx                  External link in Office file (remote template)  [sandbox: IN_REVIEW, same]
+  BLOCKED    word-with-macro.docx                       Office macro detected  [sandbox: BLOCKED, same]
+== 05-archive-attacks ==
+  BLOCKED    zip-bomb-compression-ratio.zip             Zip bomb  [sandbox: BLOCKED, same]
+  BLOCKED    zip-bomb-overlapping-entries.zip           Zip bomb (overlapping entries)  [sandbox: BLOCKED, same]
+  BLOCKED    zip-bomb-streaming.zip                     Zip bomb (compression ratio)  [sandbox: BLOCKED, same]
+  BLOCKED    zip-nested-too-deep.zip                    Nested archive depth  [sandbox: BLOCKED, same]
+  BLOCKED    zip-password-protected.zip                 Malware (Heuristics.Encrypted.Zip)  [sandbox: BLOCKED, same]
+  BLOCKED    zip-slip-path-traversal.zip                Zip Slip (path traversal)  [sandbox: BLOCKED, same]
+  BLOCKED    zip-with-hidden-exe.zip                    Executable inside archive  [sandbox: BLOCKED, same]
+  BLOCKED    zip-with-symlink.zip                       Symlink inside archive  [sandbox: BLOCKED, same]
+== 06-polyglot-files ==
+  BLOCKED    gif-zip-polyglot.gif                       Image trailing data detected  [sandbox: BLOCKED, same]
+  BLOCKED    jpeg-hidden-trailing-data.jpg              Image trailing data detected  [sandbox: BLOCKED, same]
+  BLOCKED    jpeg-zip-polyglot.jpg                      Image trailing data detected  [sandbox: BLOCKED, same]
+  BLOCKED    pdf-zip-polyglot.pdf                       Polyglot file  [sandbox: BLOCKED, same]
+  BLOCKED    png-hidden-trailing-data.png               Image trailing data detected  [sandbox: BLOCKED, same]
+== 07-filename-attacks ==
+  PROMOTED   '; DROP TABLE files;--.txt                 Clean  [sandbox: PROMOTED, same]
+  REJECTED   Payslip_‮fdp.exe                           Gate HTTP 400: Filename contains dangerous Unicode directional override characters  [sandbox: REJECTED, same]
+== 08-size-limits ==
+  REJECTED   empty-file.txt                             Empty file (refused before upload, as the Upload Center does)  [sandbox: REJECTED, same]
+  REJECTED   oversize-51mb.csv                          Gate HTTP 400: Declared file size 53477376 bytes exceeds gateway ceiling of 52428800 bytes (50 MB)  [sandbox: REJECTED, same]
+
+  PROMOTED   8
+  BLOCKED    29
+  IN_REVIEW  3
+  REJECTED   7
+Same result as the sandbox: 47 of 47; stricter (review -> block): 0; different: 0

@@ -1,24 +1,29 @@
 'use client';
 
 import React from 'react';
-import { MoreVertical } from 'lucide-react';
+import { ChartMenu } from '../ui/chart-menu';
 import { cn } from '../../lib/utils';
+import type { SeriesPoint } from '../../lib/types/domain';
 
 export interface UploadActivityChartProps {
+  /** Uploads per calendar month (UTC), oldest first — from GET /api/v1/dashboard/overview. */
+  months: SeriesPoint[];
   className?: string | undefined;
+  onRefresh?: (() => void) | undefined;
 }
 
-export function UploadActivityChart({ className }: UploadActivityChartProps) {
-  // 7 Month Bars accurately calibrated to the reference image
-  const data = [
-    { month: 'Jun', height: 46 },
-    { month: 'Jul', height: 30 },
-    { month: 'Aug', height: 66 },
-    { month: 'Sep', height: 43 },
-    { month: 'Oct', height: 100, isPeak: true },
-    { month: 'Nov', height: 65 },
-    { month: 'Dec', height: 45 },
-  ];
+export function UploadActivityChart({ months, className, onRefresh }: UploadActivityChartProps) {
+  const max = Math.max(0, ...months.map((m) => m.value));
+  const peakIndex = max > 0 ? months.findIndex((m) => m.value === max) : -1;
+  // Badge on the peak month: change vs the month before it (only when that month had uploads).
+  const prev = peakIndex > 0 ? months[peakIndex - 1]!.value : 0;
+  const peakBadge =
+    peakIndex < 0
+      ? null
+      : prev > 0
+        ? `${max >= prev ? '+' : ''}${Math.round(((max - prev) / prev) * 100)}%`
+        : max.toLocaleString();
+  const total = months.reduce((a, m) => a + m.value, 0);
 
   return (
     <div
@@ -27,53 +32,65 @@ export function UploadActivityChart({ className }: UploadActivityChartProps) {
         className,
       )}
     >
-      {/* Header */}
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-white tracking-tight">Upload Activity</h3>
-        <button
-          type="button"
-          aria-label="Upload activity options"
-          className="text-neutral-500 hover:text-white transition-colors"
-        >
-          <MoreVertical className="h-4 w-4" />
-        </button>
+        <ChartMenu
+          label="Upload Activity"
+          onRefresh={onRefresh}
+          columns={['Month (UTC)', 'Uploads']}
+          rows={months.map((m) => [m.label, m.value])}
+        />
       </div>
 
-      {/* Bar Chart Area */}
-      <div className="relative mt-8 flex h-36 items-end justify-between gap-2 px-1">
-        {data.map((item) => (
-          <div key={item.month} className="relative flex flex-1 flex-col items-center">
-            {/* Peak Indicator Pill above October */}
-            {item.isPeak && (
-              <div className="absolute -top-7 rounded-full bg-[#d2f84b] px-2.5 py-0.5 text-[10px] font-extrabold text-black">
-                +78%
-              </div>
-            )}
-
-            {/* Column Bar */}
-            <div
-              style={{ height: `${item.height}%` }}
-              className={cn(
-                'group relative w-full max-w-[34px] rounded-t-sm transition-all duration-300',
-                item.isPeak
-                  ? 'bg-gradient-to-t from-transparent via-[#d2f84b]/18 to-[#d2f84b]/38'
-                  : 'bg-gradient-to-t from-transparent via-[#d2f84b]/8 to-[#d2f84b]/20 hover:to-[#d2f84b]/30',
-              )}
-            >
-              {/* Neon-Lime Solid Top Edge Cap */}
+      {total === 0 ? (
+        <div className="mt-8 flex h-36 items-center justify-center text-xs text-neutral-500">
+          No uploads in the last 7 months
+        </div>
+      ) : (
+        <div className="relative mt-8 flex h-36 items-end justify-between gap-2 px-1">
+          {months.map((item, i) => {
+            const isPeak = i === peakIndex;
+            const height = max > 0 ? Math.max(item.value > 0 ? 6 : 2, (item.value / max) * 100) : 2;
+            return (
               <div
-                className={cn(
-                  'h-1 w-full rounded-t-sm transition-colors',
-                  item.isPeak ? 'bg-[#f4f6e0]' : 'bg-[#f0f5cf]/90',
+                key={`${item.label}-${i}`}
+                className="relative flex h-full flex-1 flex-col items-center justify-end"
+              >
+                {isPeak && peakBadge && (
+                  <div
+                    className="absolute -top-7 rounded-full bg-[#d2f84b] px-2.5 py-0.5 text-[10px] font-extrabold text-black whitespace-nowrap"
+                    title={
+                      prev > 0
+                        ? `Peak month vs ${months[i - 1]!.label}`
+                        : 'Uploads in the peak month'
+                    }
+                  >
+                    {peakBadge}
+                  </div>
                 )}
-              />
-            </div>
-
-            {/* Month Label */}
-            <span className="mt-3 text-xs font-medium text-neutral-400">{item.month}</span>
-          </div>
-        ))}
-      </div>
+                <div
+                  style={{ height: `${height}%` }}
+                  title={`${item.label}: ${item.value.toLocaleString()} upload(s)`}
+                  className={cn(
+                    'group relative w-full max-w-[34px] rounded-t-sm transition-all duration-300',
+                    isPeak
+                      ? 'bg-gradient-to-t from-transparent via-[#d2f84b]/18 to-[#d2f84b]/38'
+                      : 'bg-gradient-to-t from-transparent via-[#d2f84b]/8 to-[#d2f84b]/20 hover:to-[#d2f84b]/30',
+                  )}
+                >
+                  <div
+                    className={cn(
+                      'h-1 w-full rounded-t-sm transition-colors',
+                      isPeak ? 'bg-[#f4f6e0]' : 'bg-[#f0f5cf]/90',
+                    )}
+                  />
+                </div>
+                <span className="mt-3 text-xs font-medium text-neutral-400">{item.label}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

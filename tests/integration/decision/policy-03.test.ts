@@ -166,6 +166,38 @@ describe('policy-03 — End-to-End Deterministic Decision & Human Review Lifecyc
         return { rows: row ? [row] : [] };
       }
 
+      // 2a. Human review is recorded through sd_record_human_review() (migration 015):
+      //     sug_api has no INSERT on security_decisions (P22), the function copies the bound
+      //     identity from the superseded decision.
+      if (sql.includes('sd_record_human_review(')) {
+        const prior = dbDecisions[params[0] as string];
+        if (!prior) return { rows: [] };
+        const newId = crypto.randomUUID();
+        dbDecisions[newId] = {
+          ...prior,
+          id: newId,
+          decision: params[1],
+          primary_reason: params[2],
+          severity: params[3],
+          confidence: params[4],
+          risk_score: params[5],
+          policy_result: params[6],
+          scanner_result: params[7],
+          integrity_result: params[8],
+          authorization_result: params[9],
+          record: JSON.parse(params[10] as string),
+          engine_version: params[11],
+          decided_by: params[12],
+          supersedes_id: prior.id,
+          created_at: new Date(),
+        };
+        return { rows: [{ id: newId }] };
+      }
+      if (sql.includes('FROM security_decisions WHERE id = $1')) {
+        const row = dbDecisions[params[0] as string];
+        return { rows: row ? [row] : [] };
+      }
+
       // 2. Insert decision
       if (sql.includes('INSERT INTO security_decisions')) {
         const newId = crypto.randomUUID();

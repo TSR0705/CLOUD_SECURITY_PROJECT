@@ -1,0 +1,31 @@
+﻿Secure Upload Gateway - P24 apply on TSR-LAPTOP
+Date: 2026-11-18 23:09:31 +05:30
+
+aws_ce_anomaly_monitor.services[0]: Creating...
+aws_budgets_budget.zero_spend: Creating...
+aws_budgets_budget.monthly: Creating...
+aws_ce_anomaly_monitor.services[0]: Creation complete after 2s [id=arn:aws:ce::********0560:anomalymonitor/bfeaf265-6b05-4d51-b49a-1d268f443a7d]
+aws_ce_anomaly_subscription.daily_email[0]: Creating...
+aws_ce_anomaly_subscription.daily_email[0]: Creation complete after 2s [id=arn:aws:ce::********0560:anomalysubscription/0f4118ae-3573-4ff0-bd8a-f3af6a448cb1]
+aws_budgets_budget.zero_spend: Creation complete after 9s [id=********0560:sug-zero-spend]
+aws_budgets_budget.monthly: Still creating... [00m10s elapsed]
+aws_budgets_budget.monthly: Creation complete after 13s [id=********0560:sug-monthly-5usd]
+
+Apply complete! Resources: 4 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+anomaly_monitor_created = true
+budgets = [
+  "sug-zero-spend",
+  "sug-monthly-5usd",
+]
+
+== Read back from AWS ==
+Budgets (name, limit, unit, period, includes credits):
+  sug-monthly-5usd	5.0	USD	MONTHLY	False
+  sug-zero-spend	1.0	USD	MONTHLY	False
+Cost Anomaly Detection monitors (name, type, dimension):
+  sug-aws-services	DIMENSIONAL	SERVICE
+Anomaly alert subscriptions (name, frequency):
+  sug-anomaly-daily-email	DAILY

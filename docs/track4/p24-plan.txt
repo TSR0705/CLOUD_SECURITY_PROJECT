@@ -1,0 +1,189 @@
+﻿Secure Upload Gateway - P24 terraform plan (not applied) on TSR-LAPTOP
+Date: 2026-11-18 22:59:58 +05:30
+Extra variables: 
+
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # aws_budgets_budget.monthly will be created
+  + resource "aws_budgets_budget" "monthly" {
+      + account_id        = (known after apply)
+      + arn               = (known after apply)
+      + budget_type       = "COST"
+      + id                = (known after apply)
+      + limit_amount      = "5.00"
+      + limit_unit        = "USD"
+      + name              = "sug-monthly-5usd"
+      + name_prefix       = (known after apply)
+      + tags_all          = {
+          + "ManagedBy" = "terraform"
+          + "Project"   = "secure-upload-gateway"
+          + "Track"     = "4"
+        }
+      + time_period_end   = "2087-06-15_00:00"
+      + time_period_start = (known after apply)
+      + time_unit         = "MONTHLY"
+
+      + cost_filter (known after apply)
+
+      + cost_types {
+          + include_credit             = false
+          + include_discount           = true
+          + include_other_subscription = true
+          + include_recurring          = true
+          + include_refund             = false
+          + include_subscription       = true
+          + include_support            = true
+          + include_tax                = true
+          + include_upfront            = true
+          + use_amortized              = false
+          + use_blended                = false
+        }
+
+      + notification {
+          + comparison_operator        = "GREATER_THAN"
+          + notification_type          = "ACTUAL"
+          + subscriber_email_addresses = [
+              + "t***@srmist.edu.in",
+            ]
+          + subscriber_sns_topic_arns  = []
+          + threshold                  = 100
+          + threshold_type             = "PERCENTAGE"
+        }
+      + notification {
+          + comparison_operator        = "GREATER_THAN"
+          + notification_type          = "ACTUAL"
+          + subscriber_email_addresses = [
+              + "t***@srmist.edu.in",
+            ]
+          + subscriber_sns_topic_arns  = []
+          + threshold                  = 50
+          + threshold_type             = "PERCENTAGE"
+        }
+      + notification {
+          + comparison_operator        = "GREATER_THAN"
+          + notification_type          = "ACTUAL"
+          + subscriber_email_addresses = [
+              + "t***@srmist.edu.in",
+            ]
+          + subscriber_sns_topic_arns  = []
+          + threshold                  = 80
+          + threshold_type             = "PERCENTAGE"
+        }
+      + notification {
+          + comparison_operator        = "GREATER_THAN"
+          + notification_type          = "FORECASTED"
+          + subscriber_email_addresses = [
+              + "t***@srmist.edu.in",
+            ]
+          + subscriber_sns_topic_arns  = []
+          + threshold                  = 100
+          + threshold_type             = "PERCENTAGE"
+        }
+    }
+
+  # aws_budgets_budget.zero_spend will be created
+  + resource "aws_budgets_budget" "zero_spend" {
+      + account_id        = (known after apply)
+      + arn               = (known after apply)
+      + budget_type       = "COST"
+      + id                = (known after apply)
+      + limit_amount      = "1.00"
+      + limit_unit        = "USD"
+      + name              = "sug-zero-spend"
+      + name_prefix       = (known after apply)
+      + tags_all          = {
+          + "ManagedBy" = "terraform"
+          + "Project"   = "secure-upload-gateway"
+          + "Track"     = "4"
+        }
+      + time_period_end   = "2087-06-15_00:00"
+      + time_period_start = (known after apply)
+      + time_unit         = "MONTHLY"
+
+      + cost_filter (known after apply)
+
+      + cost_types {
+          + include_credit             = false
+          + include_discount           = true
+          + include_other_subscription = true
+          + include_recurring          = true
+          + include_refund             = false
+          + include_subscription       = true
+          + include_support            = true
+          + include_tax                = true
+          + include_upfront            = true
+          + use_amortized              = false
+          + use_blended                = false
+        }
+
+      + notification {
+          + comparison_operator        = "GREATER_THAN"
+          + notification_type          = "ACTUAL"
+          + subscriber_email_addresses = [
+              + "t***@srmist.edu.in",
+            ]
+          + subscriber_sns_topic_arns  = []
+          + threshold                  = 0.01
+          + threshold_type             = "ABSOLUTE_VALUE"
+        }
+    }
+
+  # aws_ce_anomaly_monitor.services[0] will be created
+  + resource "aws_ce_anomaly_monitor" "services" {
+      + arn               = (known after apply)
+      + id                = (known after apply)
+      + monitor_dimension = "SERVICE"
+      + monitor_type      = "DIMENSIONAL"
+      + name              = "sug-aws-services"
+      + tags_all          = {
+          + "ManagedBy" = "terraform"
+          + "Project"   = "secure-upload-gateway"
+          + "Track"     = "4"
+        }
+    }
+
+  # aws_ce_anomaly_subscription.daily_email[0] will be created
+  + resource "aws_ce_anomaly_subscription" "daily_email" {
+      + account_id       = (known after apply)
+      + arn              = (known after apply)
+      + frequency        = "DAILY"
+      + id               = (known after apply)
+      + monitor_arn_list = (known after apply)
+      + name             = "sug-anomaly-daily-email"
+      + tags_all         = {
+          + "ManagedBy" = "terraform"
+          + "Project"   = "secure-upload-gateway"
+          + "Track"     = "4"
+        }
+
+      + subscriber {
+          + address = "t***@srmist.edu.in"
+          + type    = "EMAIL"
+        }
+
+      + threshold_expression {
+          + dimension {
+              + key           = "ANOMALY_TOTAL_IMPACT_ABSOLUTE"
+              + match_options = [
+                  + "GREATER_THAN_OR_EQUAL",
+                ]
+              + values        = [
+                  + "1",
+                ]
+            }
+        }
+    }
+
+Plan: 4 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + anomaly_monitor_created = true
+  + budgets                 = [
+      + "sug-zero-spend",
+      + "sug-monthly-5usd",
+    ]

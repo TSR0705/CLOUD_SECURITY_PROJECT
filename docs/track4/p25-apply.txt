@@ -1,0 +1,179 @@
+﻿Secure Upload Gateway - p25 apply on TSR-LAPTOP
+Date: 2026-11-18 23:25:41 +05:30
+
+random_id.suffix: Creating...
+random_id.suffix: Creation complete after 0s [id=StQnyA]
+aws_iam_user.bootstrap["scanner"]: Creating...
+aws_iam_user.bootstrap["auditor"]: Creating...
+aws_iam_user.bootstrap["promoter"]: Creating...
+aws_iam_user.bootstrap["api"]: Creating...
+aws_s3_bucket.this["audit"]: Creating...
+aws_s3_bucket.this["clean"]: Creating...
+aws_s3_bucket.this["quarantine"]: Creating...
+aws_iam_user.bootstrap["api"]: Creation complete after 2s [id=sug-api-bootstrap]
+aws_iam_user.bootstrap["promoter"]: Creation complete after 2s [id=sug-promoter-bootstrap]
+aws_iam_user.bootstrap["auditor"]: Creation complete after 2s [id=sug-auditor-bootstrap]
+aws_iam_user.bootstrap["scanner"]: Creation complete after 3s [id=sug-scanner-bootstrap]
+data.aws_iam_policy_document.trust["promoter"]: Reading...
+data.aws_iam_policy_document.trust["scanner"]: Reading...
+data.aws_iam_policy_document.trust["api"]: Reading...
+data.aws_iam_policy_document.trust["auditor"]: Reading...
+data.aws_iam_policy_document.trust["scanner"]: Read complete after 0s [id=831601317]
+data.aws_iam_policy_document.trust["promoter"]: Read complete after 0s [id=2999225510]
+data.aws_iam_policy_document.trust["auditor"]: Read complete after 0s [id=2919588744]
+data.aws_iam_policy_document.trust["api"]: Read complete after 0s [id=2589379622]
+aws_iam_role.service["auditor"]: Creating...
+aws_iam_role.service["promoter"]: Creating...
+aws_iam_role.service["api"]: Creating...
+aws_iam_role.service["scanner"]: Creating...
+aws_s3_bucket.this["quarantine"]: Creation complete after 5s [id=sug-quarantine-4ad427c8]
+aws_s3_bucket.this["audit"]: Creation complete after 6s [id=sug-audit-4ad427c8]
+aws_s3_bucket.this["clean"]: Creation complete after 6s [id=sug-clean-4ad427c8]
+data.aws_iam_policy_document.service["promoter"]: Reading...
+data.aws_iam_policy_document.service["promoter"]: Read complete after 0s [id=1535873000]
+aws_s3_bucket_versioning.this["audit"]: Creating...
+aws_s3_bucket_public_access_block.this["clean"]: Creating...
+aws_s3_bucket_public_access_block.this["audit"]: Creating...
+aws_s3_bucket_versioning.this["quarantine"]: Creating...
+data.aws_iam_policy_document.service["auditor"]: Reading...
+aws_s3_bucket_public_access_block.this["quarantine"]: Creating...
+data.aws_iam_policy_document.service["auditor"]: Read complete after 0s [id=1533849427]
+data.aws_iam_policy_document.service["scanner"]: Reading...
+data.aws_iam_policy_document.service["scanner"]: Read complete after 0s [id=277706635]
+data.aws_iam_policy_document.service["api"]: Reading...
+data.aws_iam_policy_document.service["api"]: Read complete after 0s [id=1798438509]
+aws_s3_bucket_versioning.this["clean"]: Creating...
+aws_s3_bucket_public_access_block.this["audit"]: Creation complete after 1s [id=sug-audit-4ad427c8]
+aws_s3_bucket_server_side_encryption_configuration.this["clean"]: Creating...
+aws_s3_bucket_public_access_block.this["quarantine"]: Creation complete after 1s [id=sug-quarantine-4ad427c8]
+aws_s3_bucket_server_side_encryption_configuration.this["audit"]: Creating...
+aws_s3_bucket_server_side_encryption_configuration.this["clean"]: Creation complete after 0s [id=sug-clean-4ad427c8]
+aws_s3_bucket_server_side_encryption_configuration.this["quarantine"]: Creating...
+aws_s3_bucket_public_access_block.this["clean"]: Creation complete after 1s [id=sug-clean-4ad427c8]
+aws_s3_bucket_ownership_controls.this["quarantine"]: Creating...
+aws_s3_bucket_server_side_encryption_configuration.this["audit"]: Creation complete after 1s [id=sug-audit-4ad427c8]
+aws_s3_bucket_ownership_controls.this["audit"]: Creating...
+aws_s3_bucket_versioning.this["audit"]: Creation complete after 2s [id=sug-audit-4ad427c8]
+aws_s3_bucket_ownership_controls.this["clean"]: Creating...
+aws_s3_bucket_versioning.this["quarantine"]: Creation complete after 2s [id=sug-quarantine-4ad427c8]
+aws_s3_bucket_ownership_controls.this["audit"]: Creation complete after 0s [id=sug-audit-4ad427c8]
+aws_s3_bucket_ownership_controls.this["quarantine"]: Creation complete after 1s [id=sug-quarantine-4ad427c8]
+aws_s3_bucket_versioning.this["clean"]: Creation complete after 2s [id=sug-clean-4ad427c8]
+aws_s3_bucket_object_lock_configuration.audit: Creating...
+aws_s3_bucket_lifecycle_configuration.clean_and_audit["audit"]: Creating...
+aws_s3_bucket_lifecycle_configuration.quarantine: Creating...
+aws_s3_bucket_lifecycle_configuration.clean_and_audit["clean"]: Creating...
+aws_s3_bucket_server_side_encryption_configuration.this["quarantine"]: Creation complete after 1s [id=sug-quarantine-4ad427c8]
+aws_s3_bucket_ownership_controls.this["clean"]: Creation complete after 0s [id=sug-clean-4ad427c8]
+aws_s3_bucket_object_lock_configuration.audit: Creation complete after 1s [id=sug-audit-4ad427c8]
+aws_iam_role.service["api"]: Creation complete after 7s [id=sug-api]
+aws_iam_role.service["auditor"]: Creation complete after 8s [id=sug-auditor]
+aws_iam_role.service["scanner"]: Creation complete after 8s [id=sug-scanner]
+aws_iam_role.service["promoter"]: Creation complete after 9s [id=sug-promoter]
+data.aws_iam_policy_document.bootstrap["scanner"]: Reading...
+data.aws_iam_policy_document.bootstrap["api"]: Reading...
+data.aws_iam_policy_document.bootstrap["promoter"]: Reading...
+data.aws_iam_policy_document.bootstrap["scanner"]: Read complete after 0s [id=782512552]
+aws_iam_role_policy.service["scanner"]: Creating...
+data.aws_iam_policy_document.bootstrap["api"]: Read complete after 1s [id=1074335430]
+data.aws_iam_policy_document.bootstrap["promoter"]: Read complete after 1s [id=1495835057]
+aws_iam_role_policy.service["auditor"]: Creating...
+aws_iam_role_policy.service["promoter"]: Creating...
+aws_iam_role_policy.service["api"]: Creating...
+data.aws_iam_policy_document.bootstrap["auditor"]: Reading...
+data.aws_iam_policy_document.bootstrap["auditor"]: Read complete after 0s [id=1002518544]
+aws_iam_user_policy.bootstrap["api"]: Creating...
+aws_iam_user_policy.bootstrap["scanner"]: Creating...
+aws_iam_user_policy.bootstrap["auditor"]: Creating...
+aws_iam_role_policy.service["promoter"]: Creation complete after 0s [id=sug-promoter:sug-promoter-storage]
+aws_iam_user_policy.bootstrap["promoter"]: Creating...
+aws_iam_role_policy.service["auditor"]: Creation complete after 0s [id=sug-auditor:sug-auditor-storage]
+data.aws_iam_policy_document.bucket["clean"]: Reading...
+data.aws_iam_policy_document.bucket["clean"]: Read complete after 0s [id=3089743096]
+aws_iam_role_policy.service["scanner"]: Creation complete after 0s [id=sug-scanner:sug-scanner-storage]
+data.aws_iam_policy_document.bucket["audit"]: Reading...
+data.aws_iam_policy_document.bucket["quarantine"]: Reading...
+data.aws_iam_policy_document.bucket["audit"]: Read complete after 1s [id=2515647567]
+data.aws_iam_policy_document.bucket["quarantine"]: Read complete after 1s [id=3323143485]
+aws_iam_user_policy.bootstrap["auditor"]: Creation complete after 1s [id=sug-auditor-bootstrap:assume-sug-auditor-only]
+aws_iam_role_policy.service["api"]: Creation complete after 1s [id=sug-api:sug-api-storage]
+aws_s3_bucket_policy.this["audit"]: Creating...
+aws_s3_bucket_policy.this["quarantine"]: Creating...
+aws_s3_bucket_policy.this["clean"]: Creating...
+aws_iam_user_policy.bootstrap["promoter"]: Creation complete after 1s [id=sug-promoter-bootstrap:assume-sug-promoter-only]
+aws_iam_user_policy.bootstrap["scanner"]: Creation complete after 1s [id=sug-scanner-bootstrap:assume-sug-scanner-only]
+aws_iam_user_policy.bootstrap["api"]: Creation complete after 1s [id=sug-api-bootstrap:assume-sug-api-only]
+aws_s3_bucket_policy.this["quarantine"]: Creation complete after 1s [id=sug-quarantine-4ad427c8]
+aws_s3_bucket_policy.this["clean"]: Creation complete after 1s [id=sug-clean-4ad427c8]
+aws_s3_bucket_policy.this["audit"]: Creation complete after 1s [id=sug-audit-4ad427c8]
+aws_s3_bucket_lifecycle_configuration.clean_and_audit["audit"]: Still creating... [00m10s elapsed]
+aws_s3_bucket_lifecycle_configuration.quarantine: Still creating... [00m10s elapsed]
+aws_s3_bucket_lifecycle_configuration.clean_and_audit["clean"]: Still creating... [00m10s elapsed]
+aws_s3_bucket_lifecycle_configuration.clean_and_audit["audit"]: Still creating... [00m20s elapsed]
+aws_s3_bucket_lifecycle_configuration.quarantine: Still creating... [00m20s elapsed]
+aws_s3_bucket_lifecycle_configuration.clean_and_audit["clean"]: Still creating... [00m20s elapsed]
+aws_s3_bucket_lifecycle_configuration.clean_and_audit["audit"]: Still creating... [00m30s elapsed]
+aws_s3_bucket_lifecycle_configuration.quarantine: Still creating... [00m30s elapsed]
+aws_s3_bucket_lifecycle_configuration.clean_and_audit["clean"]: Still creating... [00m30s elapsed]
+aws_s3_bucket_lifecycle_configuration.clean_and_audit["audit"]: Still creating... [00m40s elapsed]
+aws_s3_bucket_lifecycle_configuration.clean_and_audit["clean"]: Still creating... [00m40s elapsed]
+aws_s3_bucket_lifecycle_configuration.quarantine: Still creating... [00m40s elapsed]
+aws_s3_bucket_lifecycle_configuration.clean_and_audit["audit"]: Still creating... [00m50s elapsed]
+aws_s3_bucket_lifecycle_configuration.clean_and_audit["clean"]: Still creating... [00m50s elapsed]
+aws_s3_bucket_lifecycle_configuration.quarantine: Still creating... [00m50s elapsed]
+aws_s3_bucket_lifecycle_configuration.clean_and_audit["audit"]: Creation complete after 58s [id=sug-audit-4ad427c8]
+aws_s3_bucket_lifecycle_configuration.clean_and_audit["clean"]: Creation complete after 59s [id=sug-clean-4ad427c8]
+aws_s3_bucket_lifecycle_configuration.quarantine: Creation complete after 59s [id=sug-quarantine-4ad427c8]
+
+Apply complete! Resources: 39 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+anomaly_monitor_created = true
+bootstrap_users = {
+  "api" = "sug-api-bootstrap"
+  "auditor" = "sug-auditor-bootstrap"
+  "promoter" = "sug-promoter-bootstrap"
+  "scanner" = "sug-scanner-bootstrap"
+}
+buckets_s3 = {
+  "audit" = "sug-audit-4ad427c8"
+  "clean" = "sug-clean-4ad427c8"
+  "quarantine" = "sug-quarantine-4ad427c8"
+}
+budgets = [
+  "sug-zero-spend",
+  "sug-monthly-5usd",
+]
+region = "ap-southeast-2"
+service_role_arns = {
+  "api" = "arn:aws:iam::********0560:role/sug/sug-api"
+  "auditor" = "arn:aws:iam::********0560:role/sug/sug-auditor"
+  "promoter" = "arn:aws:iam::********0560:role/sug/sug-promoter"
+  "scanner" = "arn:aws:iam::********0560:role/sug/sug-scanner"
+}
+
+== terraform output ==
+anomaly_monitor_created = true
+bootstrap_users = {
+  "api" = "sug-api-bootstrap"
+  "auditor" = "sug-auditor-bootstrap"
+  "promoter" = "sug-promoter-bootstrap"
+  "scanner" = "sug-scanner-bootstrap"
+}
+buckets_s3 = {
+  "audit" = "sug-audit-4ad427c8"
+  "clean" = "sug-clean-4ad427c8"
+  "quarantine" = "sug-quarantine-4ad427c8"
+}
+budgets = [
+  "sug-zero-spend",
+  "sug-monthly-5usd",
+]
+region = "ap-southeast-2"
+service_role_arns = {
+  "api" = "arn:aws:iam::********0560:role/sug/sug-api"
+  "auditor" = "arn:aws:iam::********0560:role/sug/sug-auditor"
+  "promoter" = "arn:aws:iam::********0560:role/sug/sug-promoter"
+  "scanner" = "arn:aws:iam::********0560:role/sug/sug-scanner"
+}

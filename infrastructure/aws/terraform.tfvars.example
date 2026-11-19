@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars (gitignored) and put your real address(es) there.
+alert_emails       = ["your.name@example.com"]
+monthly_budget_usd = 5
+# enable_anomaly_monitor = false   # scripts\aws-p24-plan.ps1 sets this for you if a monitor already exists

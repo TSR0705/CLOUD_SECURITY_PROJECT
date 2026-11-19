@@ -1,0 +1,69 @@
+﻿Secure Upload Gateway - Track 4 permission check (read-only) on TSR-LAPTOP
+Date: 2026-11-18 22:42:11 +05:30
+
+Account: ********0560   Region: ap-southeast-2
+
+== 1. Organization ==
+Organization: o-g7yqhsmic2  FeatureSet: ALL
+
+== 2. IAM roles that already exist in this account (names only) ==
+  AccountFullAccessRole
+  AWSManagedAccountManagementAccessRole
+  AWSManagedAdvancedFeaturesActivationRole
+  AWSServiceRoleForAwsUserNotifications
+  AWSServiceRoleForBudgetsSpendLimitMember
+  AWSServiceRoleForIAMRoleManager
+  AWSServiceRoleForNotificationsContactAssociations
+  AWSServiceRoleForOrganizations
+  AWSServiceRoleForResourceExplorer
+  AWSServiceRoleForSupport
+  AWSServiceRoleForTrustedAdvisor
+
+== 3. Simulated permissions for AccountFullAccessRole in ap-southeast-2 (includes Organization SCPs) ==
+-- P24 budgets and alarms
+   budgets:ViewBudget                     allowed        SCP ok
+   budgets:ModifyBudget                   allowed        SCP ok
+   cloudwatch:PutMetricAlarm              allowed        SCP ok
+   sns:CreateTopic                        allowed        SCP ok
+   sns:Subscribe                          allowed        SCP ok
+   ce:CreateAnomalyMonitor                allowed        SCP ok
+   ce:CreateAnomalySubscription           allowed        SCP ok
+-- P25 S3 buckets
+   s3:ListAllMyBuckets                    allowed        SCP ok
+   s3:CreateBucket                        allowed        SCP ok
+   s3:PutBucketVersioning                 allowed        SCP ok
+   s3:PutBucketPublicAccessBlock          allowed        SCP ok
+   s3:PutBucketOwnershipControls          allowed        SCP ok
+   s3:PutEncryptionConfiguration          allowed        SCP ok
+   s3:PutLifecycleConfiguration           allowed        SCP ok
+   s3:PutBucketPolicy                     allowed        SCP ok
+   s3:PutBucketObjectLockConfiguration    allowed        SCP ok
+   s3:PutBucketTagging                    allowed        SCP ok
+   s3:PutObject                           allowed        SCP ok
+   s3:GetObject                           allowed        SCP ok
+   s3:GetObjectVersion                    allowed        SCP ok
+   s3:DeleteBucket                        allowed        SCP ok
+-- P25 IAM roles and users
+   iam:CreateRole                         allowed        SCP ok
+   iam:CreatePolicy                       allowed        SCP ok
+   iam:AttachRolePolicy                   allowed        SCP ok
+   iam:PutRolePolicy                      allowed        SCP ok
+   iam:CreateUser                         allowed        SCP ok
+   iam:CreateAccessKey                    allowed        SCP ok
+   iam:DeleteRole                         allowed        SCP ok
+   iam:DeleteUser                         allowed        SCP ok
+   sts:AssumeRole                         allowed        SCP ok
+-- P25 key in SSM
+   ssm:PutParameter                       allowed        SCP ok
+   ssm:GetParameter                       allowed        SCP ok
+   kms:CreateKey                          allowed        SCP ok
+-- P28-P30 audit and monitoring
+   cloudtrail:LookupEvents                allowed        SCP ok
+   cloudwatch:PutDashboard                allowed        SCP ok
+   logs:CreateLogGroup                    allowed        SCP ok
+
+== 4. Real read-only call: aws s3api list-buckets --region ap-southeast-2 ==
+   allowed. Buckets: 
+
+Actions not allowed: 0
+Read-only check finished. Nothing was created or changed.

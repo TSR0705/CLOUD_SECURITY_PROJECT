@@ -1,22 +1,28 @@
 'use client';
 
 import React from 'react';
-import { MoreVertical } from 'lucide-react';
+import { ChartMenu } from '../ui/chart-menu';
 import { cn } from '../../lib/utils';
 
 export interface ScanSuccessGaugeProps {
-  rate?: number | undefined;
-  successCount?: number | undefined;
-  totalCount?: number | undefined;
+  rate: number;
+  successCount: number;
+  totalCount: number;
   className?: string | undefined;
+  onRefresh?: (() => void) | undefined;
+  /** Window the counts cover, e.g. "Last 30 Days". */
+  periodLabel?: string | undefined;
 }
 
 export function ScanSuccessGauge({
-  rate = 93.3,
-  successCount = 1198,
-  totalCount = 1284,
+  rate: rawRate,
+  successCount,
+  totalCount,
   className,
+  onRefresh,
+  periodLabel = 'Last 30 Days',
 }: ScanSuccessGaugeProps) {
+  const rate = Math.max(0, Math.min(100, rawRate));
   // Semicircle geometry calculations matching reference design
   const cx = 125;
   const cy = 135;
@@ -46,18 +52,18 @@ export function ScanSuccessGauge({
       {/* Header */}
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-white tracking-tight">Scan Success Rate</h3>
-        <button
-          type="button"
-          aria-label="Gauge options"
-          className="text-neutral-500 hover:text-white transition-colors"
-        >
-          <MoreVertical className="h-4 w-4" />
-        </button>
+        <ChartMenu
+          label="Scan Success Rate"
+          onRefresh={onRefresh}
+          columns={['Succeeded scan jobs', 'Finished scan jobs', 'Success rate (%)', 'Window']}
+          rows={[[successCount, totalCount, rate, periodLabel]]}
+        />
       </div>
 
       {/* Metric Ratio */}
       <div className="mt-1 font-mono text-xs text-neutral-400">
         {successCount.toLocaleString()} / {totalCount.toLocaleString()}
+        <span className="ml-1 text-neutral-500">scan jobs · {periodLabel.toLowerCase()}</span>
       </div>
 
       {/* SVG Semicircle Gauge with Locked Badge */}
@@ -114,7 +120,7 @@ export function ScanSuccessGauge({
               fontWeight="800"
               fontFamily="sans-serif"
             >
-              +{rate}%
+              {totalCount === 0 ? '—' : `${rate}%`}
             </text>
           </g>
         </svg>

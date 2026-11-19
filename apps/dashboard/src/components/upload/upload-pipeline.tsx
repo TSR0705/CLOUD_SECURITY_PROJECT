@@ -19,14 +19,6 @@ export interface UploadPipelineProps {
   className?: string | undefined;
 }
 
-export const CANONICAL_PIPELINE_STAGES: PipelineStageInfo[] = [
-  { id: 'upload', stageNumber: 1, label: 'Upload', state: 'completed' },
-  { id: 'quarantine', stageNumber: 2, label: 'Quarantine', state: 'completed' },
-  { id: 'scan', stageNumber: 3, label: 'Scan', state: 'active' },
-  { id: 'decision', stageNumber: 4, label: 'Decision', state: 'pending' },
-  { id: 'promote', stageNumber: 5, label: 'Promote', state: 'pending' },
-];
-
 const STAGE_ORDER: PipelineStage[] = ['upload', 'quarantine', 'scan', 'decision', 'promote'];
 
 const STAGE_LABELS: Record<PipelineStage, string> = {
@@ -41,11 +33,7 @@ function deriveStages(
   currentStage?: PipelineStage | null,
   isComplete?: boolean,
 ): PipelineStageInfo[] {
-  if (currentStage === undefined) {
-    return CANONICAL_PIPELINE_STAGES;
-  }
-
-  if (currentStage === null) {
+  if (currentStage === undefined || currentStage === null) {
     return STAGE_ORDER.map((id, idx) => ({
       id,
       stageNumber: idx + 1,
@@ -89,7 +77,16 @@ export function UploadPipeline({
   progressPercent,
   className,
 }: UploadPipelineProps) {
-  const resolvedStages = customStages ?? deriveStages(currentStage, progressPercent === 100);
+  // 100 % at "promote" means the file reached trusted storage. 100 % at an earlier stage means the
+  // pipeline stopped there (BLOCK / held for review / ERROR): that stage is done, later ones never ran.
+  const finished = progressPercent === 100;
+  const base = customStages ?? deriveStages(currentStage, finished && currentStage === 'promote');
+  const resolvedStages =
+    finished && currentStage && currentStage !== 'promote'
+      ? base.map((st) =>
+          st.id === currentStage ? { ...st, state: 'completed' as StageState } : st,
+        )
+      : base;
 
   return (
     <div

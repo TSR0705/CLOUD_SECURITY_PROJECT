@@ -1,55 +1,132 @@
 'use client';
 
-import React from 'react';
-import { BarChart3, TrendingUp } from 'lucide-react';
+import React, { useState } from 'react';
+import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { ArrowDownToLine } from 'lucide-react';
+import { TwoToneHeader } from '../../../components/ui/two-tone-header';
+import { Button } from '../../../components/ui/button';
 import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from '../../../components/ui/card';
-import { Badge } from '../../../components/ui/badge';
+  AnalyticsKpiGrid,
+  AnalyticsChartsGrid,
+  ReportsTable,
+  GenerateReportModal,
+  ReportViewModal,
+} from '../../../components/analytics';
+import { LoadingBlock, ErrorBlock } from '../../../components/ui/state-panels';
+import { analyticsService } from '../../../lib/api';
+import { errorMessage } from '../../../lib/api/client';
+import { usePageRange, RANGE_LABEL } from '../../../lib/range/range-context';
+import type { ReportItem } from '../../../lib/types/domain';
 
 export default function AnalyticsPage() {
+  const range = usePageRange('30d');
+  const qc = useQueryClient();
+  const [search, setSearch] = useState('');
+  const [type, setType] = useState('All');
+  const [page, setPage] = useState(1);
+  const [isGenerateOpen, setIsGenerateOpen] = useState(false);
+  const [viewingReport, setViewingReport] = useState<ReportItem | null>(null);
+
+  const summary = useQuery({
+    queryKey: ['analytics', 'summary', range],
+    queryFn: () => analyticsService.getAnalyticsSummary(range),
+    refetchInterval: 60_000,
+  });
+  const reports = useQuery({
+    queryKey: ['analytics', 'reports', { page, search: search.trim(), type }],
+    queryFn: () =>
+      analyticsService.getReports({ page, pageSize: 5, search: search.trim() || undefined, type }),
+    placeholderData: keepPreviousData,
+  });
+
+  const download = async (report: ReportItem, format: 'csv' | 'json' = 'csv') => {
+    try {
+      await analyticsService.downloadReport(report.id, format);
+    } catch (err) {
+      toast.error(`Download failed: ${errorMessage(err)}`);
+    }
+  };
+
+  const handleGenerateReport = async (reportType: string, period: string, format?: string) => {
+    let created: ReportItem;
+    try {
+      created = await analyticsService.generateReport(reportType, period);
+    } catch (err) {
+      throw new Error(errorMessage(err));
+    }
+    toast.success(`${created.name} generated (${created.period})`);
+    setPage(1);
+    await qc.invalidateQueries({ queryKey: ['analytics', 'reports'] });
+    await download(created, format === 'JSON' ? 'json' : 'csv');
+  };
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-            <BarChart3 className="h-6 w-6 text-[#d2f84b]" />
-            Analytics & Reports
-          </h1>
-          <p className="text-xs text-neutral-400 mt-1">
-            Historical upload trends, scan latency percentiles, and threat distributions.
-          </p>
-        </div>
-        <Badge variant="accent" size="md">
-          GOVERNANCE & INSIGHTS
-        </Badge>
-      </div>
+      <TwoToneHeader
+        primaryTitle="Analytics &"
+        accentTitle="Reports"
+        subtitle={`Insights, trends and security reports · ${RANGE_LABEL[range]}`}
+        actions={
+          <Button
+            type="button"
+            onClick={() => setIsGenerateOpen(true)}
+            className="bg-[#d2f84b] text-black hover:bg-[#e2fa6c] font-semibold rounded-xl px-4 py-2 flex items-center gap-2 cursor-pointer transition-colors"
+          >
+            <ArrowDownToLine className="h-4 w-4" />
+            <span>Generate Report</span>
+          </Button>
+        }
+      />
 
-      <Card className="border-[#242724] bg-[#141614]">
-        <CardHeader>
-          <CardTitle className="text-base text-white">Analytics & Reports Engine</CardTitle>
-          <CardDescription className="text-xs text-neutral-400">
-            Route: /analytics • Group: Governance & Insights
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col items-center justify-center p-12 text-center border border-dashed border-[#2b2f2a] rounded-2xl bg-[#0f110f]">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1b2216] border border-[#d2f84b]/40 text-[#d2f84b] mb-4">
-              <TrendingUp className="h-6 w-6" />
-            </div>
-            <h3 className="text-sm font-semibold text-white mb-1">Global Layout Ready</h3>
-            <p className="text-xs text-neutral-400 max-w-md">
-              The Analytics & Reports view is wired to the global dashboard layout. Dual spline
-              charts, SLA histograms, and PDF report export generators will be implemented in Phase
-              2.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      {summary.isLoading ? (
+        <LoadingBlock height={320} />
+      ) : summary.isError ? (
+        <ErrorBlock error={summary.error} onRetry={() => void summary.refetch()} />
+      ) : summary.data ? (
+        <>
+          <AnalyticsKpiGrid metrics={summary.data.metrics} />
+          <AnalyticsChartsGrid summary={summary.data} onRefresh={() => void summary.refetch()} />
+        </>
+      ) : null}
+
+      {reports.isError ? (
+        <ErrorBlock error={reports.error} onRetry={() => void reports.refetch()} />
+      ) : (
+        <ReportsTable
+          reports={reports.data?.reports ?? []}
+          total={reports.data?.total ?? 0}
+          page={reports.data?.page ?? page}
+          pageSize={reports.data?.pageSize ?? 5}
+          totalPages={reports.data?.totalPages ?? 1}
+          search={search}
+          type={type}
+          onSearchChange={(val) => {
+            setSearch(val);
+            setPage(1);
+          }}
+          onTypeChange={(val) => {
+            setType(val);
+            setPage(1);
+          }}
+          onPageChange={(p) => setPage(p)}
+          onDownload={(r) => void download(r, 'csv')}
+          onView={(report) => setViewingReport(report)}
+        />
+      )}
+
+      <GenerateReportModal
+        isOpen={isGenerateOpen}
+        onClose={() => setIsGenerateOpen(false)}
+        onGenerate={handleGenerateReport}
+      />
+
+      <ReportViewModal
+        report={viewingReport}
+        isOpen={Boolean(viewingReport)}
+        onClose={() => setViewingReport(null)}
+        onDownload={(r, f) => void download(r, f)}
+      />
     </div>
   );
 }

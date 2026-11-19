@@ -1,0 +1,325 @@
+﻿Secure Upload Gateway - full test run on TSR-LAPTOP
+Date: 2026-11-18 13:17:38 +05:30
+Git: frontend @ 03d0eb6 (plus uncommitted Track 5 changes)
+Database: sug_test (dedicated test database)
+Containers:
+sug-scanner  docker-scanner  Up 11 seconds (healthy)
+sug-localstack  localstack/localstack:3.8.1  Up 29 hours (healthy)
+sug-postgres  postgres:18-alpine  Up 29 hours (healthy)
+sug-clamav  clamav/clamav:1.4.6  Up 6 minutes (healthy)
+sug-fake-gcs  fsouza/fake-gcs-server:1.56.1  Up 29 hours (healthy)
+
+
+ RUN  v5.0.1 C:/Users/ACER/Desktop/CLOUD_SECURITY_PROJECT
+
+ Γ£ô tests/integration/audit/p21-audit.test.ts (19 tests) 933ms
+stdout | tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30) > DB-30: Migration can be recreated from empty (reproducibility)
+> Migrating files:
+> - 001_types
+> - 002_extensions_and_functions
+> - 003_identity_policy
+> - 004_upload_files
+> - 005_scan_and_decision
+> - 006_promotion_replication
+> - 007_audit
+> - 008_indexes_constraints_triggers
+> - 009_roles_grants
+> - 010_p7_dashboard_auth_grants
+> - 011_p8_policy_upload_session
+> - 012_p17_scan_results_grants
+> - 013_p21_audit_grants
+> - 014_p22_privilege_separation
+> - 015_p31_dashboard
+
+stdout | tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30) > DB-30: Migration can be recreated from empty (reproducibility)
+### MIGRATION 001_types (UP) ###
+
+stdout | tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30) > DB-30: Migration can be recreated from empty (reproducibility)
+### MIGRATION 002_extensions_and_functions (UP) ###
+
+stdout | tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30) > DB-30: Migration can be recreated from empty (reproducibility)
+### MIGRATION 003_identity_policy (UP) ###
+
+stdout | tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30) > DB-30: Migration can be recreated from empty (reproducibility)
+### MIGRATION 004_upload_files (UP) ###
+
+stdout | tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30) > DB-30: Migration can be recreated from empty (reproducibility)
+### MIGRATION 005_scan_and_decision (UP) ###
+
+stdout | tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30) > DB-30: Migration can be recreated from empty (reproducibility)
+### MIGRATION 006_promotion_replication (UP) ###
+
+stdout | tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30) > DB-30: Migration can be recreated from empty (reproducibility)
+### MIGRATION 007_audit (UP) ###
+
+stdout | tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30) > DB-30: Migration can be recreated from empty (reproducibility)
+### MIGRATION 008_indexes_constraints_triggers (UP) ###
+
+stdout | tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30) > DB-30: Migration can be recreated from empty (reproducibility)
+### MIGRATION 009_roles_grants (UP) ###
+
+stdout | tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30) > DB-30: Migration can be recreated from empty (reproducibility)
+### MIGRATION 010_p7_dashboard_auth_grants (UP) ###
+
+stdout | tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30) > DB-30: Migration can be recreated from empty (reproducibility)
+### MIGRATION 011_p8_policy_upload_session (UP) ###
+
+stdout | tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30) > DB-30: Migration can be recreated from empty (reproducibility)
+### MIGRATION 012_p17_scan_results_grants (UP) ###
+
+stdout | tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30) > DB-30: Migration can be recreated from empty (reproducibility)
+### MIGRATION 013_p21_audit_grants (UP) ###
+
+stdout | tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30) > DB-30: Migration can be recreated from empty (reproducibility)
+### MIGRATION 014_p22_privilege_separation (UP) ###
+
+stdout | tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30) > DB-30: Migration can be recreated from empty (reproducibility)
+### MIGRATION 015_p31_dashboard (UP) ###
+
+ Γ¥» tests/integration/db/invariants.test.ts (15 tests | 1 failed) 16123ms
+   Γ¥» PostgreSQL Schema & Security Invariants (DB-01 to DB-30) (15)
+     Γ£ô DB-01: Migration succeeds from an empty database and records pgmigrations 26ms
+     Γ£ô DB-02: All 16 required tables exist 12ms
+     Γ£ô DB-03: Required extensions, functions and types exist 13ms
+     Γ£ô DB-04: UUIDv7 defaults actually generate valid UUIDv7 values 2ms
+     Γ£ô DB-05: storage_version_id = '' is rejected by CHECK constraint 32ms
+     Γ£ô DB-06: storage_version_id = 'null' is rejected by CHECK constraint 36ms
+     Γ£ô DB-07: Valid storage_version_id succeeds 39ms
+     Γ£ô DB-11 & DB-12: UPDATE and DELETE on audit_events fail via forbid_mutation 22ms
+     Γ£ô DB-13 & DB-14: UPDATE and DELETE on scan_results fail via forbid_mutation 54ms
+     Γ£ô DB-15 & DB-16: UPDATE and DELETE on security_decisions fail via forbid_mutation 50ms
+     Γ£ô DB-17 & DB-18: UPDATE and DELETE on file_versions fail via forbid_mutation 50ms
+     Γ£ô DB-19 & DB-20: UPDATE and DELETE on security_policies fail via forbid_mutation 48ms
+     Γ£ô DB-21 & DB-22: UPDATE and DELETE on audit_checkpoints fail via forbid_mutation 49ms
+     Γ£ô DB-29: promotion_jobs rejects duplicate decision_id 33ms
+     ├ù DB-30: Migration can be recreated from empty (reproducibility) 5644ms
+ Γ£ô tests/integration/lifecycle.test.ts (3 tests) 1313ms
+   Γ£ô Phase P23: End-to-End Lifecycle & Multi-Tenant Isolation (3)
+     Γ£ô Path 1: Upload -> Promoted & Cross-Tenant Isolation Enforcement (1)
+       Γ£ô executes clean upload, promotion, download verification, and enforces cross-tenant 403 412ms
+stderr | tests/integration/chaos.test.ts > Phase P23: Chaos, Fault Injection & Invariant Enforcement > Scenario 3: Client Abort & Truncated Stream Handling > fails closed when upload stream is truncated or aborted mid-transfer, leaving clean storage untouched
+An error was encountered in a non-retryable streaming request.
+
+stdout | tests/integration/chaos.test.ts > Phase P23: Chaos, Fault Injection & Invariant Enforcement > Scenario 5: Multi-Tenant Concurrent Ingestion Benchmark > executes 100 concurrent uploads across Tenant A and Tenant B with zero cross-tenant leaks
+
+--- BENCHMARK RESULTS (100 concurrent uploads) ---
+Total Elapsed Time: 1161 ms
+Throughput:         86.1 uploads/sec
+Latency p50:        967.05 ms
+Latency p95:        1141.90 ms
+Latency p99:        1149.27 ms
+----------------------------------------------------
+
+
+ Γ£ô tests/integration/chaos.test.ts (5 tests) 1924ms
+   Γ£ô Phase P23: Chaos, Fault Injection & Invariant Enforcement (5)
+     Γ£ô Scenario 5: Multi-Tenant Concurrent Ingestion Benchmark (1)
+       Γ£ô executes 100 concurrent uploads across Tenant A and Tenant B with zero cross-tenant leaks 1187ms
+ Γ£ô tests/integration/db/invariants-verifier.test.ts (4 tests) 191ms
+ Γ£ô tests/integration/scanner/p16-archive.test.ts (15 tests) 1898ms
+ Γ£ô tests/integration/scanner/p15-yara.test.ts (14 tests) 2840ms
+   Γ£ô Phase P15: YARA-X Integration & Rules DoD Test Suite (14)
+     Γ£ô detects web shells and download-and-run scripts hidden in allowed file types 308ms
+     Γ£ô fp-01: produces 0 false positives across all files in the curated benign corpus 363ms
+     Γ£ô DoD: invalid YARA rule causes normal pnpm build to fail with non-zero exit 880ms
+ Γ£ô tests/integration/scanner/p17-format-checks.test.ts (12 tests) 782ms
+ Γ£ô tests/integration/scanner/p13-worker-identity.test.ts (6 tests) 481ms
+ Γ£ô tests/integration/scanner/p14-clamav.test.ts (10 tests) 16957ms
+   Γ£ô Phase P14: ClamAV Integration & EICAR Scanning (DoD Test Suite) (10)
+     Γ£ô scan-07-real-clamd-kill: fails closed (ERROR / not CLEAN) when real sug-clamav container is killed during active scan 16120ms
+     Γ£ô scan-09: fails closed (ERROR / non-clean) when stream exceeds configured StreamMaxLength (55M) 500ms
+ Γ£ô tests/integration/api/p31-dashboard.test.ts (10 tests) 6021ms
+   Γ£ô Integration ΓÇö Track 5 dashboard API (P31ΓÇôP34) as sug_api (10)
+     Γ£ô refuses new upload sessions while uploads are disabled in settings 5289ms
+ Γ£ô tests/security/privilege-separation.test.ts (35 tests) 2441ms
+   Γ£ô Phase P22: Local Privilege Separation & Blast-Radius Mitigation (35)
+     Γ£ô 3. Docker Network Segmentation & Scanner Hardening (Static & Dynamic) (2)
+       Γ£ô validates live docker container security boundaries on the actual sug-scanner container 1711ms
+ Γ£ô tests/unit/api/user-auth.test.ts (27 tests) 2927ms
+   Γ£ô Phase P7: Users, JWT and RBAC (Unit Tests) (27)
+     Γ£ô 3. UserService: Auth, 5-Attempt Lockout, and Refresh Rotation (7)
+       Γ£ô rejects wrong password and increments failed_logins 306ms
+       Γ£ô five-attempt lockout: locks account on 5th consecutive failure 351ms
+     Γ£ô 4. Fastify Endpoints & RBAC Guards (authz-06) (7)
+       Γ£ô POST /api/v1/auth/login succeeds and sets HttpOnly cookie 414ms
+ Γ£ô tests/integration/api/user-auth.test.ts (13 tests) 1983ms
+   Γ£ô Integration ΓÇö Dashboard Users, JWT and RBAC (Phase P7) (13)
+     Γ£ô 2. Account Lockout Protection (authz-05) (1)
+       Γ£ô locks account for 15 minutes after 5 consecutive failed logins 487ms
+ Γ£ô tests/unit/api/app.test.ts (24 tests) 1729ms
+   Γ£ô Fastify API Foundation (Phase P5) (24)
+     Γ£ô 1. Application Factory (2)
+       Γ£ô initializes Fastify application instance without binding to network socket 368ms
+ Γ£ô tests/integration/promotion/p20-promotion.test.ts (12 tests) 1223ms
+ Γ£ô tests/unit/api/files.test.ts (18 tests) 1469ms
+   Γ£ô Phase P20: Edge API Clean Object Access & File Management (Unit Tests) (18)
+     Γ£ô 1. GET /files/:id ΓÇö Verify-Before-Release & Safe Headers (4)
+       Γ£ô decrypts verified clean object and streams plaintext with all security headers 387ms
+ Γ£ô tests/integration/db/audit.test.ts (7 tests) 1079ms
+   Γ£ô Audit Event Hash Chain & Concurrency (DB-08, DB-09, DB-10, Tamper) (7)
+     Γ£ô DB-10: 1,000 concurrent audit_append calls produce an unbroken chain 995ms
+ Γ£ô tests/unit/api/audit.test.ts (17 tests) 1433ms
+   Γ£ô Phase P21: Audit System API Endpoints (Unit Tests) (17)
+     Γ£ô GET /security-events & GET /api/v1/security-events (9)
+       Γ£ô rejects unauthenticated request with 401 363ms
+stdout | tests/integration/scanner/p13-concurrency.test.ts > Phase P13: Job Queue Concurrency, Locking, and Lifecycle (DoD Suite) > P13-07 & P13-08: killed worker orphaned job is recovered by reaper within 5-minute canonical bound and claimed by worker B
+{
+  "metric": "P13_KILLED_WORKER_RECOVERY_TIMING",
+  "t1_workerClaimed": "2026-11-18T07:48:55.495Z",
+  "t2_workerTerminated": "2026-11-18T07:48:55.498Z",
+  "t3_leaseExpired": "2026-11-18T07:48:55.695Z",
+  "t4_reaperRequeued": "2026-11-18T07:48:55.765Z",
+  "t5_workerBClaimed": "2026-11-18T07:48:55.771Z",
+  "requeueTimeMs": 267,
+  "recoveryTimeMs": 273,
+  "canonicalMaxMs": 300000,
+  "status": "PASS"
+}
+
+ Γ£ô tests/integration/scanner/p13-concurrency.test.ts (9 tests) 779ms
+   Γ£ô Phase P13: Job Queue Concurrency, Locking, and Lifecycle (DoD Suite) (9)
+     Γ£ô P13-01: 50 jobs claimed concurrently by 4 workers -> 50 unique claims, 0 duplicates 321ms
+ Γ£ô tests/unit/security-engine/archive.test.ts (28 tests) 877ms
+ Γ£ô tests/unit/security-engine/format-checks.test.ts (33 tests) 1063ms
+   Γ£ô P17 Format Checks Unit Suite (33)
+     Γ£ô PDF Active Content Check (scan-04) (12)
+       Γ£ô fails closed (ERROR / PDF_NORMALIZATION_FAILED) when qpdf normalization times out 405ms
+ Γ£ô tests/integration/api/security-decisions.test.ts (13 tests) 1201ms
+   Γ£ô API Integration ΓÇö Security Decisions & Human Review Endpoints (Phase P18) (13)
+     Γ£ô GET /api/v1/security-decisions/:id (6)
+       Γ£ô rejects unauthenticated requests with 401 Problem Details 365ms
+stderr | tests/integration/api/p10-streaming-upload.test.ts > Phase P10: Streaming Upload and Resource Limits (DoD Test Suite) > Canonical DoD: val-10 - Oversized Stream & Flat RSS Memory > returns HTTP 413 when streamed bytes exceed declaredSize
+Are you using a Stream of unknown length as the Body of a PutObject request? Consider using Upload instead from @aws-sdk/lib-storage.
+
+stderr | tests/integration/api/p10-streaming-upload.test.ts > Phase P10: Streaming Upload and Resource Limits (DoD Test Suite) > Canonical DoD: val-10 - Oversized Stream & Flat RSS Memory > returns HTTP 413 when streamed bytes exceed declaredSize
+An error was encountered in a non-retryable streaming request.
+
+stderr | tests/integration/api/p10-streaming-upload.test.ts > Phase P10: Streaming Upload and Resource Limits (DoD Test Suite) > Canonical DoD: val-10 - Oversized Stream & Flat RSS Memory > returns HTTP 413 when stream exceeds policy maxFileSize
+Are you using a Stream of unknown length as the Body of a PutObject request? Consider using Upload instead from @aws-sdk/lib-storage.
+
+stderr | tests/integration/api/p10-streaming-upload.test.ts > Phase P10: Streaming Upload and Resource Limits (DoD Test Suite) > Canonical DoD: val-10 - Oversized Stream & Flat RSS Memory > returns HTTP 413 when stream exceeds policy maxFileSize
+An error was encountered in a non-retryable streaming request.
+
+stderr | tests/integration/api/p10-streaming-upload.test.ts > Phase P10: Streaming Upload and Resource Limits (DoD Test Suite) > P10 Protocol Security Invariants > rejects upload with mismatching declared SHA-256
+Are you using a Stream of unknown length as the Body of a PutObject request? Consider using Upload instead from @aws-sdk/lib-storage.
+
+stderr | tests/integration/api/p10-streaming-upload.test.ts > Phase P10: Streaming Upload and Resource Limits (DoD Test Suite) > P10 Protocol Security Invariants > rejects empty upload body with HTTP 400
+Are you using a Stream of unknown length as the Body of a PutObject request? Consider using Upload instead from @aws-sdk/lib-storage.
+
+stderr | tests/integration/api/p10-streaming-upload.test.ts > Phase P10: Streaming Upload and Resource Limits (DoD Test Suite) > P10 Protocol Security Invariants > rejects truncated stream mismatching Content-Length header with HTTP 400
+An error was encountered in a non-retryable streaming request.
+
+stderr | tests/integration/api/p10-streaming-upload.test.ts > Phase P10: Streaming Upload and Resource Limits (DoD Test Suite) > GET /upload/:id/status > returns status with fileId after successful upload
+Are you using a Stream of unknown length as the Body of a PutObject request? Consider using Upload instead from @aws-sdk/lib-storage.
+
+ Γ£ô tests/integration/api/p10-streaming-upload.test.ts (12 tests) 904ms
+ Γ£ô tests/integration/api/upload-auth.test.ts (6 tests) 826ms
+ Γ£ô tests/integration/api/p8-policy-session.test.ts (23 tests) 545ms
+ Γ£ô tests/unit/api/auth.test.ts (26 tests) 935ms
+   Γ£ô Phase P6: Application API Keys (Unit Tests) (26)
+     Γ£ô 5. Fastify Authentication Middleware & HTTP Behavior (5)
+       Γ£ô returns 401 Problem Details when Authorization header is missing 390ms
+ Γ£ô tests/integration/api/auth.test.ts (7 tests) 762ms
+ Γ£ô tests/unit/decision-engine/property.test.ts (2 tests) 773ms
+   Γ£ô Deterministic Decision Engine ΓÇö 10,000-Case Property Invariant (Phase P18) (2)
+     Γ£ô guarantees invariant: Any ERROR or missing check on a required check never yields ALLOW (10,000 iterations) 750ms
+ Γ£ô tests/unit/scanner/yara.test.ts (22 tests) 422ms
+ Γ£ô tests/unit/api/upload-auth.test.ts (19 tests) 742ms
+   Γ£ô Phase P7: Upload Authorization Foundation (Unit Tests) (19)
+     Γ£ô 3. Fastify HTTP Endpoints & Tenant Boundary (6)
+       Γ£ô POST /api/v1/upload/authorize returns 401 when no credentials provided 364ms
+ Γ£ô tests/integration/api/p12-artifact-identity.test.ts (2 tests) 505ms
+ Γ£ô tests/integration/api/p17-scans-api.test.ts (9 tests) 608ms
+ Γ£ô tests/integration/api/readyz.test.ts (3 tests) 428ms
+ Γ£ô tests/integration/db/roles.test.ts (13 tests) 218ms
+ Γ£ô tests/integration/decision/policy-03.test.ts (1 test) 277ms
+ Γ£ô tests/integration/storage/assumptions.test.ts (9 tests) 353ms
+ Γ£ô tests/unit/scanner/clamav.test.ts (19 tests) 159ms
+ Γ£ô tests/unit/api/counting-stream.test.ts (3 tests) 114ms
+ Γ£ô tests/integration/storage/s3-provider.test.ts (7 tests) 138ms
+stdout | tests/unit/crypto/nonce-uniqueness.test.ts > P19 Nonce Uniqueness & Collision Resistance (10,000 Iterations) > generates 10,000 strictly unique 96-bit CSPRNG nonces (0 collisions)
+[Nonce Uniqueness] Generated 10000 96-bit nonces in 82.81ms (0 collisions, 120756 nonces/sec)
+
+ Γ£ô tests/unit/crypto/nonce-uniqueness.test.ts (2 tests) 93ms
+ Γ£ô tests/unit/dashboard/foundation.test.ts (16 tests) 72ms
+ Γ£ô tests/unit/config.test.ts (21 tests) 136ms
+ Γ£ô apps/dashboard/tests/unit/overview-components.test.ts (7 tests) 51ms
+ Γ£ô tests/unit/sdk/sdk.test.ts (16 tests) 37ms
+ Γ£ô apps/dashboard/tests/unit/services.test.ts (5 tests) 32ms
+ Γ£ô tests/unit/promotion/promotion.test.ts (22 tests) 37ms
+ Γ£ô tests/unit/decision-engine/rules.test.ts (65 tests) 39ms
+ Γ£ô apps/dashboard/tests/unit/api-client.test.ts (6 tests) 33ms
+ Γ£ô tests/unit/api/upload-token.test.ts (7 tests) 27ms
+ Γ£ô tests/unit/decision-engine/edge-cases.test.ts (19 tests) 27ms
+ Γ£ô tests/unit/shared/jobs.test.ts (17 tests) 26ms
+ Γ£ô tests/unit/crypto/crypto-04-key-management.test.ts (15 tests) 18ms
+ Γ£ô tests/unit/audit/checkpoint.test.ts (16 tests) 29ms
+ Γ£ô tests/unit/crypto/crypto-01-envelope.test.ts (7 tests) 17ms
+ Γ£ô tests/unit/crypto/security-invariants.test.ts (10 tests) 15ms
+ Γ£ô tests/unit/policy-engine/schema.test.ts (18 tests) 14ms
+ Γ£ô tests/unit/storage/s3-provider-errors.test.ts (16 tests) 13ms
+ Γ£ô tests/unit/security-engine/magic.test.ts (15 tests) 17ms
+ Γ£ô tests/unit/shared/artifact-identity.test.ts (27 tests) 14ms
+ Γ£ô tests/unit/security-engine/filename.test.ts (32 tests) 11ms
+ Γ£ô tests/unit/crypto/crypto-03-aad-binding.test.ts (11 tests) 12ms
+ Γ£ô tests/unit/crypto/crypto-02-verify-before-release.test.ts (12 tests) 12ms
+ Γ£ô tests/unit/crypto/edge-cases.test.ts (11 tests) 13ms
+ Γ£ô tests/unit/policy-engine/presets.test.ts (5 tests) 8ms
+ Γ£ô tests/unit/crypto/test-vectors.test.ts (15 tests) 11ms
+ Γ£ô tests/unit/security-engine/libmagic.test.ts (6 tests) 8ms
+ Γ£ô tests/unit/policy-engine/canonical.test.ts (8 tests) 11ms
+ Γ£ô tests/unit/security-engine/type-map.test.ts (33 tests) 11ms
+ Γ£ô tests/unit/audit/verify.test.ts (13 tests) 11ms
+ Γ£ô tests/unit/storage/quarantine-key.test.ts (11 tests) 11ms
+ Γ£ô tests/unit/decision-engine/review.test.ts (9 tests) 8ms
+ Γ£ô tests/unit/policy-engine/precheck.test.ts (11 tests) 8ms
+ Γ£ô tests/unit/policy-engine/normalizer.test.ts (10 tests) 7ms
+ Γ£ô tests/unit/security-engine/double-extension.test.ts (21 tests) 7ms
+ Γ£ô tests/unit/security-engine/extension.test.ts (16 tests) 7ms
+ Γ£ô tests/unit/security-engine/consistency.test.ts (16 tests) 7ms
+ Γ£ô tests/unit/decision-engine/persistence.test.ts (3 tests) 5ms
+ Γ£ô tests/unit/security-engine/mime.test.ts (13 tests) 7ms
+ Γ£ô tests/unit/workspace.test.ts (2 tests) 5ms
+ Γ£ô apps/dashboard/tests/unit/file-utils.test.ts (3 tests) 6ms
+ Γ£ô tests/unit/security-engine/size.test.ts (8 tests) 6ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Suites 1 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30)
+Error: Hook timed out in 10000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ Γ¥» tests/integration/db/invariants.test.ts:15:3
+     13|   });
+     14|
+     15|   afterAll(async () => {
+       |   ^
+     16|     await pool.end();
+     17|   });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/2]ΓÄ»
+
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 1 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/integration/db/invariants.test.ts > PostgreSQL Schema & Security Invariants (DB-01 to DB-30) > DB-30: Migration can be recreated from empty (reproducibility)
+error: database "sug_test_1794988062470" is being accessed by other users
+ Γ¥» node_modules/.pnpm/pg@8.23.0/node_modules/pg/lib/client.js:694:17
+ Γ¥» tests/integration/db/invariants.test.ts:377:7
+    375|       await apiPool.end();
+    376|     } finally {
+    377|       await client.query(`DROP DATABASE IF EXISTS ${testDb}`);
+       |       ^
+    378|       client.release();
+    379|     }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/2]ΓÄ»
+
+
+ Test Files  1 failed | 81 passed (82)
+      Tests  1 failed | 1127 passed (1128)
+   Start at  13:17:39
+   Duration  111.27s (tests 79%, import 18%, transform 3%, worker 1%)
+
+    Isolate  82 workers spawned ┬╖ ~153ms startup each (spawn + environment, per file)
+             at least ~12.41s faster with isolate: false ΓÇö reuses workers across files instead of one per file
+

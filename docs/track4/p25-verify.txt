@@ -1,0 +1,36 @@
+﻿Secure Upload Gateway - P25 verification on TSR-LAPTOP
+Date: 2026-11-18 23:33:19 +05:30   Region: ap-southeast-2
+Buckets: sug-quarantine-4ad427c8, sug-clean-4ad427c8, sug-audit-4ad427c8
+
+== 1. Each service gets temporary credentials for its own role ==
+  [PASS] api -> arn:aws:sts::********0560:assumed-role/sug-api/sug-api
+  [PASS] scanner -> arn:aws:sts::********0560:assumed-role/sug-scanner/sug-scanner
+  [PASS] promoter -> arn:aws:sts::********0560:assumed-role/sug-promoter/sug-promoter
+  [PASS] auditor -> arn:aws:sts::********0560:assumed-role/sug-auditor/sug-auditor
+
+== 2. Allowed operations (least privilege, positive) ==
+  [PASS] expect allowed : api      PUT  quarantine/p25-selftest/20261118-233339.txt  -> succeeded
+  [PASS] expect allowed : scanner  GET  quarantine/p25-selftest/20261118-233339.txt  -> succeeded
+  [PASS] expect allowed : promoter GET  quarantine/p25-selftest/20261118-233339.txt  -> succeeded
+  [PASS] expect allowed : promoter PUT  clean/p25-selftest/20261118-233339.txt       -> succeeded
+  [PASS] expect allowed : api      PUT  audit/p25-selftest/20261118-233339.txt (Object Lock bucket) -> succeeded
+  [PASS] expect allowed : auditor  LIST versions of clean                            -> succeeded
+
+== 3. Refused operations (blast radius, negative) ==
+  [PASS] expect denied  : scanner  PUT  quarantine (scanner never writes)            -> AccessDenied
+  [PASS] expect denied  : scanner  PUT  clean                                        -> AccessDenied
+  [PASS] expect denied  : api      PUT  clean (only the promoter writes clean)       -> AccessDenied
+  [PASS] expect denied  : promoter PUT  quarantine                                   -> AccessDenied
+  [PASS] expect denied  : auditor  PUT  audit (read-only role)                       -> AccessDenied
+  [PASS] expect denied  : api      DELETE quarantine object                          -> AccessDenied
+  [PASS] expect denied  : scanner  LIST clean                                        -> AccessDenied
+  [PASS] expect denied  : api      IAM list-users (no IAM rights)                    -> AccessDenied
+  [PASS] expect denied  : api bootstrap user directly, LIST quarantine (no role)     -> AccessDenied
+
+== 4. Bucket settings (read with your admin sign-in) ==
+  sug-quarantine-4ad427c8: public access blocked=True, versioning=Enabled, encryption=AES256
+  sug-clean-4ad427c8: public access blocked=True, versioning=Enabled, encryption=AES256
+  sug-audit-4ad427c8: public access blocked=True, versioning=Enabled, encryption=AES256
+  sug-audit-4ad427c8: Object Lock default retention GOVERNANCE 7 days
+
+Result: 19 passed, 0 failed

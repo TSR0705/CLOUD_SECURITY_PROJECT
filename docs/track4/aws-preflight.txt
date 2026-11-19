@@ -1,0 +1,37 @@
+﻿Secure Upload Gateway - AWS pre-flight (read-only) on TSR-LAPTOP
+Date: 2026-11-18 22:30:03 +05:30
+
+== 1. Tools ==
+aws CLI : aws-cli/2.41.0 Python/3.14.8 Windows/11 exe/AMD64
+terraform: NOT FOUND
+gcloud  : NOT FOUND (needed later for GCP, P26)
+
+== 2. Identity (aws sts get-caller-identity) ==
+Account : ********0560
+ARN     : arn:aws:sts::********0560:assumed-role/AccountFullAccessRole/e4a88438-e0d1-7004-82a5-13068cdba7e2
+Region  : ap-south-1
+Profile : default
+
+== 3. Account hygiene (aws iam get-account-summary) ==
+Root MFA enabled        : NO  <-- enable MFA on the root user first
+Root access keys present: no (good)
+IAM users / roles       : 0 / 11
+
+== 4. Budgets (aws budgets describe-budgets) ==
+  none yet
+
+== 5. S3 buckets (aws s3api list-buckets) ==
+Cannot list buckets: aws.exe : 
+At C:\Users\ACER\Desktop\CLOUD_SECURITY_PROJECT\scripts\aws-preflight.ps1:74 char:9
++ $sRaw = & aws s3api list-buckets --output json 2>&1
++         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+aws: [ERROR]: An error occurred (AccessDenied) when calling the ListBuckets 
+operation: User: arn:aws:sts::********0560:assumed-role/AccountFullAccessRole/e4a88438
+-e0d1-7004-82a5-13068cdba7e2 is not authorized to perform: s3:ListAllMyBuckets with 
+an explicit deny in a service control policy: arn:aws:organizations::********9081:poli
+cy/o-g7yqhsmic2/service_control_policy/p-nnl9v63u
+
+Read-only check finished. Nothing was created or changed.

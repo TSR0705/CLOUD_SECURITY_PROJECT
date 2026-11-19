@@ -13,6 +13,8 @@ export interface CurrentUploadCardProps {
   onCancel?: (() => void) | undefined;
   isCancelling?: boolean | undefined;
   isIdle?: boolean | undefined;
+  /** True while bytes are streaming or the pipeline is being followed; otherwise the button clears the card. */
+  isActive?: boolean | undefined;
   className?: string | undefined;
 }
 
@@ -25,6 +27,7 @@ export function CurrentUploadCard({
   onCancel,
   isCancelling = false,
   isIdle = false,
+  isActive = true,
   className,
 }: CurrentUploadCardProps) {
   const displayStatus = statusText ?? statusLabel ?? 'Uploading...';
@@ -97,11 +100,11 @@ export function CurrentUploadCard({
               type="button"
               onClick={onCancel}
               disabled={isCancelling}
-              aria-label="Cancel upload"
+              aria-label={isActive ? 'Cancel upload' : 'Clear'}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#2e322e] bg-[#191c19] hover:bg-[#222622] hover:border-neutral-600 px-3 py-1.5 text-xs font-medium text-neutral-300 hover:text-white transition-colors cursor-pointer disabled:opacity-50 select-none"
             >
               <X className="h-3.5 w-3.5 text-neutral-400" />
-              <span>{isCancelling ? 'Cancelling...' : 'Cancel'}</span>
+              <span>{isCancelling ? 'Cancelling...' : isActive ? 'Cancel' : 'Clear'}</span>
             </button>
           )}
         </div>

@@ -4,7 +4,7 @@ import React from 'react';
 import { FileText, Globe, Image, File } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { FileTypeCategory } from '../../lib/types/files';
-import { getFileTypeCategory } from '../../lib/data/fixtures';
+import { getFileTypeCategory } from '../../lib/files/file-utils';
 
 export interface FileTypeBadgeProps {
   type?: FileTypeCategory | string;

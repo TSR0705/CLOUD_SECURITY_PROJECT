@@ -32,6 +32,20 @@ export interface RequestOptions extends Omit<RequestInit, 'body'> {
   onUnauthorized?: (() => Promise<string | null>) | undefined;
 }
 
+export interface AuthHandlers {
+  /** Current access token (in memory only). */
+  getToken: () => string | null;
+  /** Refreshes the session via the HttpOnly refresh cookie; returns the new token or null. */
+  refresh: () => Promise<string | null>;
+}
+
+let authHandlers: AuthHandlers | null = null;
+
+/** Called by AuthProvider so every service call carries the user's bearer token. */
+export function configureApiAuth(handlers: AuthHandlers | null): void {
+  authHandlers = handlers;
+}
+
 export class ApiClient {
   private readonly baseUrl: string;
 
@@ -49,9 +63,13 @@ export class ApiClient {
     if (!headers.has('Accept')) {
       headers.set('Accept', 'application/json, application/problem+json');
     }
-    if (options.token) {
-      headers.set('Authorization', `Bearer ${options.token}`);
+    const token = options.token !== undefined ? options.token : (authHandlers?.getToken() ?? null);
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
     }
+    const onUnauthorized =
+      options.onUnauthorized ??
+      (options.token === undefined && authHandlers ? authHandlers.refresh : undefined);
 
     try {
       const fetchInit: RequestInit = {
@@ -75,15 +93,15 @@ export class ApiClient {
       clearTimeout(timeoutId);
 
       // Handle 401 Unauthorized with token refresh retry if handler provided
-      if (response.status === 401 && options.onUnauthorized) {
-        const newToken = await options.onUnauthorized();
+      if (response.status === 401 && onUnauthorized) {
+        const newToken = await onUnauthorized();
         if (newToken) {
           headers.set('Authorization', `Bearer ${newToken}`);
           const retryOptions: RequestOptions = {
             ...options,
             token: newToken,
           };
-          delete retryOptions.onUnauthorized;
+          retryOptions.onUnauthorized = async () => null;
           return this.request<T>(endpoint, retryOptions);
         }
       }
@@ -135,6 +153,19 @@ export class ApiClient {
     return this.request<T>(endpoint, opts);
   }
 
+  public put<T>(endpoint: string, body?: unknown, options?: RequestOptions): Promise<T> {
+    const headers = new Headers(options?.headers);
+    if (body !== undefined && !headers.has('Content-Type'))
+      headers.set('Content-Type', 'application/json');
+    const reqOptions: RequestOptions = { ...options, method: 'PUT', headers };
+    if (body !== undefined) reqOptions.body = JSON.stringify(body);
+    return this.request<T>(endpoint, reqOptions);
+  }
+
+  public delete<T>(endpoint: string, options?: RequestOptions): Promise<T> {
+    return this.request<T>(endpoint, { ...options, method: 'DELETE' });
+  }
+
   public post<T>(endpoint: string, body?: unknown, options?: RequestOptions): Promise<T> {
     const headers = new Headers(options?.headers);
     if (body !== undefined && !headers.has('Content-Type')) {
@@ -153,3 +184,47 @@ export class ApiClient {
 }
 
 export const apiClient = new ApiClient();
+
+/** Downloads an authenticated attachment (CSV/JSON export) and saves it through the browser. */
+export async function downloadAttachment(endpoint: string, fallbackName: string): Promise<void> {
+  const base = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/+$/, '');
+  const doFetch = (tok: string | null) =>
+    fetch(`${base}${endpoint}`, { headers: tok ? { Authorization: `Bearer ${tok}` } : {} });
+  let res = await doFetch(authHandlers?.getToken() ?? null);
+  if (res.status === 401 && authHandlers) {
+    const t = await authHandlers.refresh();
+    if (t) res = await doFetch(t);
+  }
+  if (!res.ok) {
+    let problem: ProblemDetails;
+    try {
+      problem = (await res.json()) as ProblemDetails;
+    } catch {
+      problem = {
+        type: 'urn:sug:error:http',
+        title: 'Download failed',
+        status: res.status,
+        detail: `HTTP ${res.status}`,
+      };
+    }
+    throw new ApiError(res.status, problem);
+  }
+  const disposition = res.headers.get('content-disposition') ?? '';
+  const match = /filename="?([^";]+)"?/i.exec(disposition);
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = match?.[1] ?? fallbackName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Human-readable message for any error thrown by the API layer. */
+export function errorMessage(err: unknown): string {
+  if (err instanceof ApiError) return err.problem.detail || err.problem.title || err.message;
+  if (err instanceof Error) return err.message;
+  return 'Unexpected error';
+}

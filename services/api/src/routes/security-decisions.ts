@@ -19,7 +19,6 @@ import { createProblemDetails, ErrorTypes } from '../errors/problem.js';
 import { verifyDashboardToken } from '../auth/jwt.js';
 import {
   evaluateReview,
-  persistDecision,
   ReviewValidationError,
   type ExistingDecision,
   type ReviewAction,
@@ -493,12 +492,58 @@ export const securityDecisionsRoutes: FastifyPluginAsync<SecurityDecisionsRouteO
     }
 
     // Persist superseding decision, update file status, and append audit log atomically
-    const newDecisionRow = await persistDecision(db, reviewResult, {
-      fileVersionId: targetRow.file_version_id,
-      policyId: targetRow.policy_id,
-      scanJobId: targetRow.scan_job_id,
-      supersedesId: targetRow.id,
-    });
+    // The decision row is written by the sd_record_human_review() SECURITY DEFINER function
+    // (migration 015): sug_api has no direct INSERT on security_decisions (P22), and the
+    // function copies the bound artifact identity from the superseded decision and
+    // re-enforces the fail-closed review invariants inside the database.
+    let newDecisionRow: SecurityDecisions;
+    try {
+      const inserted = await db.query<{ id: string }>(
+        `SELECT sd_record_human_review(
+           $1::uuid, $2::decision_type, $3, $4::severity_level, $5::confidence_level, $6::smallint,
+           $7, $8, $9, $10, $11::jsonb, $12, $13
+         ) AS id`,
+        [
+          targetRow.id,
+          reviewResult.decision,
+          reviewResult.primaryReason,
+          reviewResult.severity,
+          reviewResult.confidence,
+          reviewResult.riskScore,
+          reviewResult.policyResult,
+          reviewResult.scannerResult,
+          reviewResult.integrityResult,
+          reviewResult.authorizationResult,
+          JSON.stringify(reviewResult.record),
+          reviewResult.engineVersion,
+          reviewResult.decidedBy,
+        ],
+      );
+      const newId = inserted.rows[0]?.id;
+      const fetched = newId
+        ? await db.query<SecurityDecisions>(`SELECT * FROM security_decisions WHERE id = $1`, [
+            newId,
+          ])
+        : { rows: [] as SecurityDecisions[] };
+      if (!fetched.rows[0]) {
+        throw new Error('Superseding decision was not recorded');
+      }
+      newDecisionRow = fetched.rows[0];
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      if (code === '23505' || code === '42501' || code === '22023' || code === 'P0002') {
+        const status = code === '23505' ? 409 : code === 'P0002' ? 404 : 400;
+        const problem = createProblemDetails(
+          request,
+          status,
+          status === 409 ? 'Conflict' : 'Review Validation Error',
+          (err as Error).message,
+          status === 409 ? 'urn:sug:error:conflict' : ErrorTypes.VALIDATION,
+        );
+        return reply.status(status).send(problem);
+      }
+      throw err;
+    }
 
     const newFileStatus = action === 'ALLOW' ? 'SCANNED' : 'BLOCKED';
     await db.query(`UPDATE files SET status = $1 WHERE id = $2`, [newFileStatus, fileId]);

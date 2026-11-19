@@ -1,21 +1,45 @@
 'use client';
 
 import React from 'react';
-import { MoreVertical } from 'lucide-react';
+import { ChartMenu } from '../ui/chart-menu';
 import { cn } from '../../lib/utils';
+import type { SeriesPoint } from '../../lib/types/domain';
 
 export interface ProcessingOperationsChartProps {
-  totalOperations?: number | undefined;
+  /** Daily pipeline operations (finished scan jobs + decisions + promotions), oldest first. */
+  series: SeriesPoint[];
+  total: number;
   className?: string | undefined;
+  onRefresh?: (() => void) | undefined;
 }
 
+/** The earliest 14 days are drawn white and the most recent days lime; the labels are each zone's real share. */
+const EARLY_DAYS = 14;
+
 export function ProcessingOperationsChart({
-  totalOperations = 750,
+  series,
+  total,
   className,
+  onRefresh,
 }: ProcessingOperationsChartProps) {
-  // 32 bars matching reference: 14 flat white bars, 18 ascending neon-lime bars
-  const flatBarsCount = 14;
-  const risingBarsCount = 18;
+  const early = series.slice(0, Math.min(EARLY_DAYS, series.length));
+  const recent = series.slice(early.length);
+  const earlySum = early.reduce((a, p) => a + p.value, 0);
+  const recentSum = recent.reduce((a, p) => a + p.value, 0);
+  const sum = earlySum + recentSum;
+  const earlyShare = sum > 0 ? Math.round((earlySum / sum) * 100) : 0;
+  const recentShare = sum > 0 ? 100 - earlyShare : 0;
+  const max = Math.max(1, ...series.map((p) => p.value));
+  const h = (v: number) => Math.round(6 + (v / max) * 90);
+
+  const bar = (p: SeriesPoint, i: number, color: string) => (
+    <div
+      key={`${p.label}-${i}`}
+      className={cn('w-1.5 rounded-xs transition-colors', color)}
+      style={{ height: `${p.value > 0 ? h(p.value) : 3}px` }}
+      title={`${p.label}: ${p.value.toLocaleString()} operation(s)`}
+    />
+  );
 
   return (
     <div
@@ -24,60 +48,47 @@ export function ProcessingOperationsChart({
         className,
       )}
     >
-      {/* Header */}
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-white tracking-tight">Processing Operations</h3>
-        <button
-          type="button"
-          aria-label="Processing operations options"
-          className="text-neutral-500 hover:text-white transition-colors"
-        >
-          <MoreVertical className="h-4 w-4" />
-        </button>
+        <ChartMenu
+          label="Processing Operations"
+          onRefresh={onRefresh}
+          columns={['Day (UTC)', 'Scans finished + decisions + promotions']}
+          rows={series.map((p) => [p.label, p.value])}
+        />
       </div>
 
-      {/* Primary Value */}
-      <div className="mt-1 text-3xl font-extrabold tracking-tight text-white">
-        {totalOperations.toLocaleString()}
+      <div
+        className="mt-1 text-3xl font-extrabold tracking-tight text-white"
+        title="Scan jobs finished, security decisions and trusted-storage promotions over the last 32 days"
+      >
+        {total.toLocaleString()}
+      </div>
+      <div className="text-[11px] text-neutral-500">
+        pipeline operations · last {series.length} days
       </div>
 
-      {/* High-Density Histogram Bar Strip */}
       <div className="relative mt-8 flex h-32 items-end justify-between gap-1 px-1">
-        {/* Flat White Zone (35%) */}
         <div className="relative flex items-end gap-1">
-          {/* 35% Label above transition */}
-          <span className="absolute -top-6 right-0 text-xs font-bold text-neutral-300">35%</span>
-
-          {Array.from({ length: flatBarsCount }).map((_, i) => (
-            <div
-              key={`flat-${i}`}
-              className="w-1.5 rounded-xs bg-white/95"
-              style={{ height: '14px' }}
-            />
-          ))}
+          <span
+            className="absolute -top-6 right-0 text-xs font-bold text-neutral-300"
+            title={`Share of operations in the first ${early.length} days`}
+          >
+            {sum > 0 ? `${earlyShare}%` : '—'}
+          </span>
+          {early.map((p, i) => bar(p, i, 'bg-white/95'))}
         </div>
-
-        {/* Rising Neon-Lime Zone (65%) */}
-        <div className="relative flex flex-1 items-end gap-1">
-          {/* 65% Label & Apex Dot above rightmost bar */}
-          <div className="absolute -top-6 right-0 flex items-center gap-1.5">
-            <span className="text-xs font-bold text-white">65%</span>
+        <div className="relative flex flex-1 items-end justify-end gap-1">
+          <div
+            className="absolute -top-6 right-0 flex items-center gap-1.5"
+            title={`Share of operations in the last ${recent.length} days`}
+          >
+            <span className="text-xs font-bold text-white">
+              {sum > 0 ? `${recentShare}%` : '—'}
+            </span>
             <span className="h-2 w-2 rounded-full bg-[#d2f84b]" />
           </div>
-
-          {Array.from({ length: risingBarsCount }).map((_, i) => {
-            // Ascending parabolic curve from 18px to 96px
-            const progress = (i + 1) / risingBarsCount;
-            const barHeight = Math.round(18 + Math.pow(progress, 1.7) * 78);
-
-            return (
-              <div
-                key={`rise-${i}`}
-                className="w-1.5 rounded-xs bg-[#d2f84b] transition-colors"
-                style={{ height: `${barHeight}px` }}
-              />
-            );
-          })}
+          {recent.map((p, i) => bar(p, i, 'bg-[#d2f84b]'))}
         </div>
       </div>
     </div>

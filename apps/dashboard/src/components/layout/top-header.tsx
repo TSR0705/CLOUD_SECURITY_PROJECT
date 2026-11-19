@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { dashboardService } from '../../lib/api/dashboard-service';
+import { useHeaderRange, RANGE_LABEL } from '../../lib/range/range-context';
 import Link from 'next/link';
 import {
   Bell,
@@ -27,7 +30,20 @@ export function TopHeader({ onOpenMobileDrawer, className }: TopHeaderProps) {
   const { user, logout } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<Date>(new Date('2026-11-14T12:00:00Z'));
+  const range = useHeaderRange();
+  const profileQuery = useQuery({
+    queryKey: ['me'],
+    queryFn: () => dashboardService.getProfile(),
+    enabled: !!user,
+    staleTime: 60_000,
+  });
+  const notifQuery = useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => dashboardService.getNotifications(),
+    enabled: !!user,
+    refetchInterval: 30_000,
+  });
+  const notifications = notifQuery.data?.items ?? [];
 
   const profileRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -46,27 +62,25 @@ export function TopHeader({ onOpenMobileDrawer, className }: TopHeaderProps) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Format date as "Today, Nov 14"
+  // Header label: today's real date on point-in-time screens, otherwise the reporting window.
   const formattedDate = React.useMemo(() => {
-    const month = selectedDate.toLocaleString('en-US', { month: 'short' });
-    const day = selectedDate.getDate();
-    return `Today, ${month} ${day}`;
-  }, [selectedDate]);
+    if (range.isPointInTime || range.effective === '24h') {
+      const now = new Date();
+      return `Today, ${now.toLocaleString('en-US', { month: 'short' })} ${now.getDate()}`;
+    }
+    return RANGE_LABEL[range.effective];
+  }, [range.isPointInTime, range.effective]);
 
-  const handlePrevDay = () => {
-    setSelectedDate((prev) => new Date(prev.getTime() - 86400000));
-  };
+  const handlePrevDay = () => range.step(-1);
+  const handleNextDay = () => range.step(1);
 
-  const handleNextDay = () => {
-    setSelectedDate((prev) => new Date(prev.getTime() + 86400000));
-  };
-
-  // User display name & role
-  const emailPrefix = user?.email ? user.email.split('@')[0] : undefined;
-  const displayName = emailPrefix
-    ? emailPrefix.replace('.', ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-    : 'Tanmay Singh';
-  const displayRole = user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'Admin';
+  // User display name & role (from the signed-in account)
+  const emailPrefix = user?.email ? user.email.split('@')[0] : '';
+  const displayName =
+    profileQuery.data?.name ||
+    (emailPrefix ?? '').replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) ||
+    'Signed in';
+  const displayRole = user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : '';
   const initials =
     displayName
       .split(' ')
@@ -74,7 +88,16 @@ export function TopHeader({ onOpenMobileDrawer, className }: TopHeaderProps) {
       .map((p) => p.charAt(0))
       .join('')
       .substring(0, 2)
-      .toUpperCase() || 'TS';
+      .toUpperCase() || '?';
+
+  const ago = (iso: string) => {
+    const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    return m < 60
+      ? `${m}m ago`
+      : m < 1440
+        ? `${Math.round(m / 60)}h ago`
+        : `${Math.round(m / 1440)}d ago`;
+  };
 
   return (
     <header
@@ -127,8 +150,9 @@ export function TopHeader({ onOpenMobileDrawer, className }: TopHeaderProps) {
             </svg>
           </div>
 
-          <span className="text-base font-semibold tracking-tight text-white transition-colors group-hover:text-neutral-100">
-            Secure Upload Gateway
+          <span className="whitespace-nowrap text-sm sm:text-base font-semibold tracking-tight text-white transition-colors group-hover:text-neutral-100">
+            <span className="sm:hidden">SUG</span>
+            <span className="hidden sm:inline">Secure Upload Gateway</span>
           </span>
         </Link>
       </div>
@@ -140,8 +164,14 @@ export function TopHeader({ onOpenMobileDrawer, className }: TopHeaderProps) {
           <button
             type="button"
             onClick={handlePrevDay}
-            aria-label="Previous day"
-            className="p-0.5 text-neutral-400 hover:text-white transition-colors cursor-pointer rounded"
+            disabled={range.isPointInTime || !range.canPrev}
+            title={
+              range.isPointInTime
+                ? 'This screen shows the current state'
+                : 'Shorter reporting window'
+            }
+            aria-label="Shorter reporting window"
+            className="p-0.5 text-neutral-400 hover:text-white transition-colors cursor-pointer rounded disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -151,8 +181,14 @@ export function TopHeader({ onOpenMobileDrawer, className }: TopHeaderProps) {
           <button
             type="button"
             onClick={handleNextDay}
-            aria-label="Next day"
-            className="p-0.5 text-neutral-400 hover:text-white transition-colors cursor-pointer rounded"
+            disabled={range.isPointInTime || !range.canNext}
+            title={
+              range.isPointInTime
+                ? 'This screen shows the current state'
+                : 'Longer reporting window'
+            }
+            aria-label="Longer reporting window"
+            className="p-0.5 text-neutral-400 hover:text-white transition-colors cursor-pointer rounded disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -169,7 +205,9 @@ export function TopHeader({ onOpenMobileDrawer, className }: TopHeaderProps) {
           >
             <Bell className="h-4.5 w-4.5 stroke-[1.75]" />
             {/* Notification Indicator Dot */}
-            <span className="absolute top-2.5 right-2.5 h-2.5 w-2.5 rounded-full bg-[#dfff83] ring-2 ring-[#151715]" />
+            {notifications.length > 0 && (
+              <span className="absolute top-2.5 right-2.5 h-2.5 w-2.5 rounded-full bg-[#dfff83] ring-2 ring-[#151715]" />
+            )}
           </button>
 
           {/* Notifications Dropdown Drawer */}
@@ -180,30 +218,43 @@ export function TopHeader({ onOpenMobileDrawer, className }: TopHeaderProps) {
                   Security Alerts
                 </span>
                 <span className="rounded-full bg-[#20241b] border border-[#d2f84b]/40 px-2 py-0.5 text-[10px] font-mono text-[#d2f84b]">
-                  3 Active
+                  {notifications.length} in 24h
                 </span>
               </div>
               <div className="mt-2 space-y-2 max-h-72 overflow-y-auto">
-                <div className="flex items-start gap-2.5 rounded-xl bg-[#191b19] p-2.5 border border-[#242724]">
-                  <CheckCircle2 className="h-4 w-4 text-[#24c875] shrink-0 mt-0.5" />
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-xs font-medium text-white">Scan Engine Online</span>
-                    <span className="text-[11px] text-neutral-400">
-                      ClamAV & YARA-X active on worker pool.
-                    </span>
-                    <span className="text-[10px] text-neutral-500 font-mono">10m ago</span>
+                {notifQuery.isError && (
+                  <div className="p-2.5 text-[11px] text-red-300">
+                    Could not load alerts from the gateway.
                   </div>
-                </div>
-                <div className="flex items-start gap-2.5 rounded-xl bg-[#191b19] p-2.5 border border-[#242724]">
-                  <AlertTriangle className="h-4 w-4 text-[#e8b84c] shrink-0 mt-0.5" />
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-xs font-medium text-white">Artifact Quarantined</span>
+                )}
+                {!notifQuery.isError && notifications.length === 0 && (
+                  <div className="flex items-start gap-2.5 rounded-xl bg-[#191b19] p-2.5 border border-[#242724]">
+                    <CheckCircle2 className="h-4 w-4 text-[#24c875] shrink-0 mt-0.5" />
                     <span className="text-[11px] text-neutral-400">
-                      File #FL-2046 flagged for analyst review.
+                      No warning or critical events in the last 24 hours.
                     </span>
-                    <span className="text-[10px] text-neutral-500 font-mono">24m ago</span>
                   </div>
-                </div>
+                )}
+                {notifications.map((n) => (
+                  <Link
+                    key={n.id}
+                    href={n.href}
+                    onClick={() => setNotificationsOpen(false)}
+                    className="flex items-start gap-2.5 rounded-xl bg-[#191b19] p-2.5 border border-[#242724] hover:border-[#333733]"
+                  >
+                    <AlertTriangle
+                      className={cn(
+                        'h-4 w-4 shrink-0 mt-0.5',
+                        n.severity === 'Critical' ? 'text-[#ef5555]' : 'text-[#e8b84c]',
+                      )}
+                    />
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <span className="text-xs font-medium text-white">{n.title}</span>
+                      <span className="text-[11px] text-neutral-400 break-words">{n.detail}</span>
+                      <span className="text-[10px] text-neutral-500 font-mono">{ago(n.at)}</span>
+                    </div>
+                  </Link>
+                ))}
               </div>
             </div>
           )}
@@ -248,7 +299,7 @@ export function TopHeader({ onOpenMobileDrawer, className }: TopHeaderProps) {
                   </span>
                 </div>
                 <span className="text-[11px] text-neutral-400 font-mono truncate">
-                  {user?.email || 'admin@sug.local'}
+                  {user?.email ?? ''}
                 </span>
               </div>
 
@@ -262,22 +313,26 @@ export function TopHeader({ onOpenMobileDrawer, className }: TopHeaderProps) {
                   <Sliders className="h-3.5 w-3.5 text-neutral-400" />
                   <span>Security Preferences</span>
                 </Link>
-                <Link
-                  href="/health"
-                  onClick={() => setProfileOpen(false)}
-                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-neutral-300 hover:text-white hover:bg-[#1b1e1b] transition-colors"
-                >
-                  <Activity className="h-3.5 w-3.5 text-neutral-400" />
-                  <span>Cluster Health</span>
-                </Link>
-                <Link
-                  href="/audit"
-                  onClick={() => setProfileOpen(false)}
-                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-neutral-300 hover:text-white hover:bg-[#1b1e1b] transition-colors"
-                >
-                  <Shield className="h-3.5 w-3.5 text-neutral-400" />
-                  <span>Audit Trail</span>
-                </Link>
+                {user?.role === 'admin' && (
+                  <Link
+                    href="/health"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-neutral-300 hover:text-white hover:bg-[#1b1e1b] transition-colors"
+                  >
+                    <Activity className="h-3.5 w-3.5 text-neutral-400" />
+                    <span>Cluster Health</span>
+                  </Link>
+                )}
+                {user?.role !== 'analyst' && (
+                  <Link
+                    href="/audit"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-neutral-300 hover:text-white hover:bg-[#1b1e1b] transition-colors"
+                  >
+                    <Shield className="h-3.5 w-3.5 text-neutral-400" />
+                    <span>Audit Trail</span>
+                  </Link>
+                )}
               </div>
 
               {/* Sign Out Action */}

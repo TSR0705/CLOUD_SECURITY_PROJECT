@@ -194,6 +194,8 @@ export function FileFilterToolbar({
     { label: 'ALLOW', value: 'ALLOW' },
     { label: 'BLOCK', value: 'BLOCK' },
     { label: 'QUARANTINE', value: 'QUARANTINE' },
+    { label: 'ERROR', value: 'ERROR' },
+    { label: 'PENDING', value: 'PENDING' },
   ];
 
   const fileTypeOptions: FilterDropdownOption[] = [
@@ -205,12 +207,14 @@ export function FileFilterToolbar({
     { label: 'PNG', value: 'png' },
     { label: 'XLSX', value: 'xlsx' },
     { label: 'EXE', value: 'exe' },
+    { label: 'Other', value: 'other' },
   ];
 
   const dateRangeOptions: FilterDropdownOption[] = [
     { label: 'Last 7 Days', value: 'Last 7 Days' },
     { label: 'Today', value: 'Today' },
     { label: 'Last 30 Days', value: 'Last 30 Days' },
+    { label: 'Last 90 Days', value: 'Last 90 Days' },
     { label: 'All Time', value: 'All Time' },
   ];
 

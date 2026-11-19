@@ -726,6 +726,140 @@ describe('Phase P16: Safe ZIP & OOXML Container Inspection Integration', () => {
     expect(dbRes.rows[0]!.reason_code).toBe('CLEAN');
   });
 
+  it('blocks a structurally clean ZIP that carries an executable or script entry (scanner.archive.entries)', async () => {
+    const pe = Buffer.alloc(256);
+    pe.write('MZ', 0, 'latin1');
+    const run = async (entries: { name: string; content: string | Buffer }[]) => {
+      const fixture = await createArchiveJobFixture({
+        filename: 'bundle.zip',
+        mime: 'application/zip',
+        content: buildZip(entries.map((e) => ({ ...e, method: 8 }))),
+      });
+      const worker = new ScannerWorker({
+        db: scannerPool,
+        storageProvider,
+        enableClamAv: false,
+        enableYara: false,
+        enableArchive: true,
+        tempDir: testTmpDir,
+      });
+      expect((await worker.runOnce()).result?.success).toBe(true);
+      const rows = await adminPool.query<{
+        check_id: string;
+        outcome: string;
+        reason_code: string;
+        severity: string;
+        evidence: { executableEntries: string[] };
+      }>(
+        `SELECT check_id, outcome, reason_code, severity, evidence FROM scan_results
+          WHERE scan_job_id = $1 AND check_id IN ('scanner.archive', 'scanner.archive.entries')
+          ORDER BY check_id`,
+        [fixture.jobId],
+      );
+      return rows.rows;
+    };
+
+    const bad = await run([
+      { name: 'readme.txt', content: 'run setup to install' },
+      { name: 'bin/setup.EXE', content: pe },
+      { name: 'install.ps1', content: 'Write-Host hi' },
+    ]);
+    expect(bad.map((r) => [r.check_id, r.outcome])).toEqual([
+      ['scanner.archive', 'PASS'],
+      ['scanner.archive.entries', 'FAIL'],
+    ]);
+    expect(bad[1]!.reason_code).toBe('EMBEDDED_EXECUTABLE_DETECTED');
+    expect(bad[1]!.severity).toBe('HIGH');
+    expect(bad[1]!.evidence.executableEntries).toEqual(['bin/setup.EXE', 'install.ps1']);
+
+    const good = await run([
+      { name: 'report.pdf', content: '%PDF-1.4' },
+      { name: 'data/figures.csv', content: 'a,b\n1,2' },
+    ]);
+    expect(good.map((r) => [r.check_id, r.outcome])).toEqual([
+      ['scanner.archive', 'PASS'],
+      ['scanner.archive.entries', 'PASS'],
+    ]);
+  });
+
+  it('flags an executable disguised by a document extension from its real bytes (scanner.magic)', async () => {
+    // "MZ" DOS header + PE signature, uploaded as invoice.pdf
+    const pe = Buffer.alloc(512);
+    pe.write('MZ', 0, 'latin1');
+    pe.writeUInt32LE(0x80, 0x3c);
+    pe.write('PE\0\0', 0x80, 'latin1');
+    const fixture = await createArchiveJobFixture({
+      filename: 'invoice.pdf',
+      mime: 'application/pdf',
+      content: pe,
+    });
+    const worker = new ScannerWorker({
+      db: scannerPool,
+      storageProvider,
+      enableClamAv: false,
+      enableYara: false,
+      enableArchive: true,
+      tempDir: testTmpDir,
+    });
+    const result = await worker.runOnce();
+    expect(result.result?.success).toBe(true);
+    const rows = await adminPool.query<{ outcome: string; reason_code: string; severity: string }>(
+      `SELECT outcome, reason_code, severity FROM scan_results WHERE scan_job_id = $1 AND check_id = 'scanner.magic'`,
+      [fixture.jobId],
+    );
+    expect(rows.rows).toEqual([
+      { outcome: 'FAIL', reason_code: 'EMBEDDED_EXECUTABLE_DETECTED', severity: 'CRITICAL' },
+    ]);
+  });
+
+  it('inspects an OOXML document admitted by a no-archive policy as a document container, not a forbidden archive', async () => {
+    const fixture = await createArchiveJobFixture({
+      filename: 'contract.docx',
+      mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      content: buildCleanDocxFixture(),
+      policyDoc: {
+        schema: 'sug.policy/v1',
+        name: 'documents-no-archives',
+        maxFileSize: 52428800,
+        allowedExtensions: ['.docx'],
+        allowedMimeTypes: [
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ],
+        archiveAllowed: false,
+        // "archives disabled" placeholder budget that every real Office file would exceed
+        archive: {
+          maxCompressedSize: 1048576,
+          maxUncompressedSize: 1048576,
+          maxEntries: 1,
+          maxDepth: 1,
+          maxRatio: 1,
+          maxExtractionMs: 1000,
+          maxMemoryBytes: 33554432,
+        },
+      },
+    });
+
+    const worker = new ScannerWorker({
+      db: scannerPool,
+      storageProvider,
+      enableClamAv: false,
+      enableYara: false,
+      enableArchive: true,
+      tempDir: testTmpDir,
+    });
+    const result = await worker.runOnce();
+    expect(result.result?.success).toBe(true);
+
+    const rows = await adminPool.query<{ check_id: string; outcome: string; reason_code: string }>(
+      `SELECT check_id, outcome, reason_code FROM scan_results
+        WHERE scan_job_id = $1 AND check_id IN ('scanner.archive', 'scanner.ooxml.container')`,
+      [fixture.jobId],
+    );
+    expect(rows.rows).toEqual([
+      { check_id: 'scanner.ooxml.container', outcome: 'PASS', reason_code: 'CLEAN' },
+    ]);
+  });
+
   it('passes clean OOXML container structurally without P17 macro checks (PASS, CLEAN)', async () => {
     const docxBuf = buildCleanDocxFixture();
 

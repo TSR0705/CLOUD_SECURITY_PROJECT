@@ -20,3 +20,4 @@ export * from './config.js';
 export * from './artifact-identity.js';
 export * from './jobs.js';
 export * from './reasons.js';
+export * from './heartbeat.js';

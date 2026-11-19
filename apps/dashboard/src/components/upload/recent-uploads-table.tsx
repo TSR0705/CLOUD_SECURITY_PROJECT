@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Search, SlidersHorizontal, ChevronDown, Eye } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { FileItem } from '../../lib/types/files';
@@ -18,6 +18,8 @@ export interface RecentUploadsTableProps {
   onTimeframeChange?: ((timeframe: string) => void) | undefined;
   timeframe?: string | undefined;
   onViewFile: (file: FileItem) => void;
+  decisionFilter?: string | undefined;
+  onDecisionFilterChange?: ((decision: string) => void) | undefined;
   isLoading?: boolean | undefined;
   className?: string | undefined;
 }
@@ -35,12 +37,16 @@ export function RecentUploadsTable({
   onTimeframeChange,
   timeframe: controlledTimeframe,
   onViewFile,
+  decisionFilter = 'All',
+  onDecisionFilterChange,
   isLoading = false,
   className,
 }: RecentUploadsTableProps) {
   const [internalSearch, setInternalSearch] = useState('');
   const [internalTimeframe, setInternalTimeframe] = useState<string>('Week');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const activeSearch = controlledSearchTerm ?? internalSearch;
@@ -51,6 +57,9 @@ export function RecentUploadsTable({
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsDropdownOpen(false);
+      }
+      if (filterRef.current && !filterRef.current.contains(event.target as Node)) {
+        setIsFilterOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -69,17 +78,8 @@ export function RecentUploadsTable({
     setIsDropdownOpen(false);
   };
 
-  // Client-side search filtering fallback if caller didn't pre-filter files
-  const displayedFiles = useMemo(() => {
-    if (!activeSearch.trim()) return files;
-    const lower = activeSearch.toLowerCase().trim();
-    return files.filter(
-      (f) =>
-        f.name.toLowerCase().includes(lower) ||
-        f.fileId.toLowerCase().includes(lower) ||
-        f.id.toLowerCase().includes(lower),
-    );
-  }, [files, activeSearch]);
+  // Rows are already filtered and paginated by the API.
+  const displayedFiles = files;
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
@@ -111,14 +111,53 @@ export function RecentUploadsTable({
             />
           </div>
 
-          {/* Filter icon button */}
-          <button
-            type="button"
-            aria-label="Filter"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#2e322e] bg-[#181a18] text-neutral-400 hover:text-white hover:bg-[#202320] transition-colors cursor-pointer select-none"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-          </button>
+          {/* Decision filter */}
+          <div className="relative" ref={filterRef}>
+            <button
+              type="button"
+              aria-label="Filter by decision"
+              aria-expanded={isFilterOpen}
+              title={
+                decisionFilter === 'All' ? 'Filter by decision' : `Decision: ${decisionFilter}`
+              }
+              onClick={() => setIsFilterOpen((v) => !v)}
+              className={cn(
+                'flex h-8 w-8 items-center justify-center rounded-lg border transition-colors cursor-pointer select-none',
+                decisionFilter !== 'All'
+                  ? 'border-[#d2f84b]/60 bg-[#d2f84b]/10 text-[#d2f84b]'
+                  : 'border-[#2e322e] bg-[#181a18] text-neutral-400 hover:text-white hover:bg-[#202320]',
+              )}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+            </button>
+            {isFilterOpen && (
+              <div
+                role="listbox"
+                className="absolute right-0 mt-1.5 w-36 rounded-lg border border-[#2e322e] bg-[#181a18] py-1 shadow-xl z-20"
+              >
+                {['All', 'ALLOW', 'BLOCK', 'QUARANTINE', 'ERROR', 'PENDING'].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    role="option"
+                    aria-selected={decisionFilter === d}
+                    onClick={() => {
+                      onDecisionFilterChange?.(d);
+                      setIsFilterOpen(false);
+                    }}
+                    className={cn(
+                      'w-full px-3 py-1.5 text-left text-xs transition-colors cursor-pointer',
+                      decisionFilter === d
+                        ? 'bg-[#d2f84b]/15 text-[#d2f84b] font-medium'
+                        : 'text-neutral-300 hover:bg-[#222622] hover:text-white',
+                    )}
+                  >
+                    {d === 'All' ? 'All decisions' : d}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
           {/* Timeframe dropdown */}
           <div className="relative" ref={dropdownRef}>

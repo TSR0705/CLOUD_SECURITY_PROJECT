@@ -378,3 +378,63 @@ export class S3Provider implements StorageProvider {
 export function createS3Provider(options: S3ProviderOptions = {}): S3Provider {
   return new S3Provider(options);
 }
+
+/**
+ * Connection settings shared by every service (Track 4, P25).
+ *
+ * Local stack (LocalStack): static per-service keys and path-style addressing.
+ *
+ * Real AWS: set SUG_AWS_CREDENTIAL_SOURCE=profile and AWS_PROFILE=<service profile>. The static
+ * keys are then NOT passed to the client, so the AWS SDK's default credential chain reads the
+ * profile from AWS_CONFIG_FILE. Each service profile names a role (role_arn) and a bootstrap user
+ * whose only permission is sts:AssumeRole on that role (source_profile); the SDK assumes the role
+ * and refreshes the temporary credentials before they expire. With AWS_PROFILE set, the chain
+ * also skips AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY environment variables.
+ */
+export interface S3ConnectionInput {
+  endpoint?: string | undefined;
+  region?: string | undefined;
+  accessKeyId?: string | undefined;
+  secretAccessKey?: string | undefined;
+  env?: Record<string, string | undefined> | undefined;
+}
+
+/** True for AWS S3 endpoints (or no endpoint, which means AWS itself). */
+export function isAwsS3Endpoint(endpoint?: string | undefined): boolean {
+  if (!endpoint) return true;
+  try {
+    const host = new URL(endpoint).hostname.toLowerCase();
+    return host === 'amazonaws.com' || host.endsWith('.amazonaws.com');
+  } catch {
+    return false;
+  }
+}
+
+/** True when services must take credentials from an AWS profile (role assumption). */
+export function usesAwsProfileCredentials(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return env.SUG_AWS_CREDENTIAL_SOURCE === 'profile';
+}
+
+export function resolveS3ConnectionOptions(input: S3ConnectionInput): S3ProviderOptions {
+  const env = input.env ?? process.env;
+  const profile = usesAwsProfileCredentials(env);
+  if (profile && !env.AWS_PROFILE) {
+    throw new InvalidRequest('SUG_AWS_CREDENTIAL_SOURCE=profile requires AWS_PROFILE to be set');
+  }
+  return {
+    endpoint: input.endpoint,
+    region: input.region,
+    ...(profile
+      ? {}
+      : {
+          credentials: {
+            accessKeyId: input.accessKeyId ?? '',
+            secretAccessKey: input.secretAccessKey ?? '',
+          },
+        }),
+    // AWS: virtual-hosted-style requests. LocalStack / other emulators: path-style.
+    forcePathStyle: !isAwsS3Endpoint(input.endpoint),
+  };
+}

@@ -1,4 +1,5 @@
 import { S3Client, HeadBucketCommand } from '@aws-sdk/client-s3';
+import { resolveS3ConnectionOptions } from '@sug/storage';
 import type { ReadinessStorage } from './types.js';
 
 export interface S3ReadinessOptions {
@@ -34,14 +35,24 @@ export class S3ReadinessCheck implements ReadinessStorage {
       this.client = options.client;
       this.ownsClient = false;
     } else {
+      const conn = resolveS3ConnectionOptions({
+        endpoint: options.endpoint,
+        region: options.region,
+        accessKeyId: options.credentials?.accessKeyId ?? 'test',
+        secretAccessKey: options.credentials?.secretAccessKey ?? 'test',
+      });
       this.client = new S3Client({
-        ...(options.endpoint ? { endpoint: options.endpoint } : {}),
-        region: options.region ?? 'us-east-1',
-        forcePathStyle: true,
-        credentials: {
-          accessKeyId: options.credentials?.accessKeyId ?? 'test',
-          secretAccessKey: options.credentials?.secretAccessKey ?? 'test',
-        },
+        ...(conn.endpoint ? { endpoint: conn.endpoint } : {}),
+        region: conn.region ?? 'us-east-1',
+        forcePathStyle: conn.forcePathStyle ?? true,
+        ...(conn.credentials
+          ? {
+              credentials: {
+                accessKeyId: conn.credentials.accessKeyId,
+                secretAccessKey: conn.credentials.secretAccessKey,
+              },
+            }
+          : {}),
       });
       this.ownsClient = true;
     }

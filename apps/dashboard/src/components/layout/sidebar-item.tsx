@@ -21,7 +21,7 @@ export function SidebarItem({ item, isActive, groupTitle, onClick, className }: 
     href: item.href,
     'aria-label': `${item.title}${groupTitle ? ` (${groupTitle})` : ''}`,
     className: cn(
-      'group relative flex h-11 w-11 items-center justify-center rounded-2xl transition-all duration-150 outline-none select-none',
+      'group relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-all duration-150 outline-none select-none',
       isActive
         ? 'bg-[#d2f84b] border border-[#d2f84b] text-[#0a0b0a] font-semibold'
         : 'bg-[#141514] border border-[#222522] text-neutral-400 hover:text-white hover:bg-[#1a1d1a] hover:border-[#303430]',

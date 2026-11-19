@@ -316,9 +316,11 @@ export function exportFilesToCsv(files: FileItem[], filename?: string): void {
     'Type',
     'Size',
     'SHA-256',
-    'Uploaded',
+    'Uploaded (UTC)',
+    'Scan Result',
     'Decision',
     'Status',
+    'Application',
   ];
 
   const escapeCsv = (val: string | number | undefined | null): string => {
@@ -343,9 +345,11 @@ export function exportFilesToCsv(files: FileItem[], filename?: string): void {
       escapeCsv(f.fileType.toUpperCase()),
       escapeCsv(f.formattedSize),
       escapeCsv(f.sha256),
-      escapeCsv(f.formattedTime),
+      escapeCsv(f.uploadedAt),
+      escapeCsv(f.scanResult.label),
       escapeCsv(f.decision),
       escapeCsv(f.status),
+      escapeCsv(f.applicationName ?? ''),
     ].join(','),
   );
 

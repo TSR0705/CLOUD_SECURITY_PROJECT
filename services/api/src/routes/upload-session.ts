@@ -115,6 +115,9 @@ export const uploadSessionRoutes: FastifyPluginAsync<UploadSessionRouteOptions> 
       if (statusCode === 409) {
         errorType = 'urn:sug:error:conflict';
         errorTitle = 'Conflict';
+      } else if (statusCode === 503) {
+        errorType = 'urn:sug:error:uploads-disabled';
+        errorTitle = 'Service Unavailable';
       } else if (statusCode === 403) {
         errorType = ErrorTypes.FORBIDDEN;
         errorTitle = 'Forbidden';

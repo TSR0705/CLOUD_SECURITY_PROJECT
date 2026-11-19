@@ -1,0 +1,66 @@
+﻿Secure Upload Gateway - Track 4 permission check (read-only) on TSR-LAPTOP
+Date: 2026-11-18 22:32:47 +05:30
+
+Account: ********0560   Region: ap-south-1
+
+== 1. Organization ==
+Organization: o-g7yqhsmic2  FeatureSet: ALL
+
+== 2. IAM roles that already exist in this account (names only) ==
+  AccountFullAccessRole
+  AWSManagedAccountManagementAccessRole
+  AWSManagedAdvancedFeaturesActivationRole
+  AWSServiceRoleForAwsUserNotifications
+  AWSServiceRoleForBudgetsSpendLimitMember
+  AWSServiceRoleForIAMRoleManager
+  AWSServiceRoleForNotificationsContactAssociations
+  AWSServiceRoleForOrganizations
+  AWSServiceRoleForResourceExplorer
+  AWSServiceRoleForSupport
+  AWSServiceRoleForTrustedAdvisor
+
+== 3. Simulated permissions for AccountFullAccessRole in ap-south-1 (includes Organization SCPs) ==
+-- P24 budgets and alarms
+   budgets:ViewBudget                     explicitDeny   SCP DENY
+   budgets:ModifyBudget                   explicitDeny   SCP DENY
+   cloudwatch:PutMetricAlarm              explicitDeny   SCP DENY
+   sns:CreateTopic                        explicitDeny   SCP DENY
+   sns:Subscribe                          explicitDeny   SCP DENY
+   ce:CreateAnomalyMonitor                explicitDeny   SCP DENY
+   ce:CreateAnomalySubscription           explicitDeny   SCP DENY
+-- P25 S3 buckets
+   s3:ListAllMyBuckets                    explicitDeny   SCP DENY
+   s3:CreateBucket                        explicitDeny   SCP DENY
+   s3:PutBucketVersioning                 explicitDeny   SCP DENY
+   s3:PutBucketPublicAccessBlock          explicitDeny   SCP DENY
+   s3:PutBucketOwnershipControls          explicitDeny   SCP DENY
+   s3:PutEncryptionConfiguration          explicitDeny   SCP DENY
+   s3:PutLifecycleConfiguration           explicitDeny   SCP DENY
+   s3:PutBucketPolicy                     explicitDeny   SCP DENY
+   s3:PutBucketObjectLockConfiguration    explicitDeny   SCP DENY
+   s3:PutBucketTagging                    explicitDeny   SCP DENY
+   s3:PutObject                           explicitDeny   SCP DENY
+   s3:GetObject                           explicitDeny   SCP DENY
+   s3:GetObjectVersion                    explicitDeny   SCP DENY
+   s3:DeleteBucket                        explicitDeny   SCP DENY
+-- P25 IAM roles and users
+   iam:CreateRole                         explicitDeny   SCP DENY
+   iam:CreatePolicy                       explicitDeny   SCP DENY
+   iam:AttachRolePolicy                   explicitDeny   SCP DENY
+   iam:PutRolePolicy                      explicitDeny   SCP DENY
+   iam:CreateUser                         explicitDeny   SCP DENY
+   iam:CreateAccessKey                    explicitDeny   SCP DENY
+   iam:DeleteRole                         explicitDeny   SCP DENY
+   iam:DeleteUser                         explicitDeny   SCP DENY
+   sts:AssumeRole                         explicitDeny   SCP DENY
+-- P25 key in SSM
+   ssm:PutParameter                       explicitDeny   SCP DENY
+   ssm:GetParameter                       explicitDeny   SCP DENY
+   kms:CreateKey                          explicitDeny   SCP DENY
+-- P28-P30 audit and monitoring
+   cloudtrail:LookupEvents                explicitDeny   SCP DENY
+   cloudwatch:PutDashboard                explicitDeny   SCP DENY
+   logs:CreateLogGroup                    explicitDeny   SCP DENY
+
+Actions not allowed: 36
+Read-only check finished. Nothing was created or changed.

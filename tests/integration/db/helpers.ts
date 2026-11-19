@@ -6,7 +6,11 @@ const { Pool } = pg;
 export const defaultPort = process.env.POSTGRES_PORT || (process.env.CI ? '5432' : '5433');
 export const host = process.env.POSTGRES_HOST || '127.0.0.1';
 
-export function getDbUrl(user = 'sug_admin', password = 'sug_dev_password', db = 'sug'): string {
+export function getDbUrl(
+  user = 'sug_admin',
+  password = 'sug_dev_password',
+  db = process.env.POSTGRES_DB || 'sug',
+): string {
   if (process.env.DATABASE_URL && user === 'sug_admin') {
     return process.env.DATABASE_URL;
   }

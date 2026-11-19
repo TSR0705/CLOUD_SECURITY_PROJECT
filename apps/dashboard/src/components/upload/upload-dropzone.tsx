@@ -4,49 +4,48 @@ import React, { useState, useRef, useCallback } from 'react';
 import { UploadCloud, FolderOpen, AlertCircle, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { formatBytes } from '../../lib/api/files-service';
-import { MAX_FILE_SIZE_BYTES } from '../../lib/data/fixtures';
 
-export const DEFAULT_ACCEPTED_EXTENSIONS: readonly string[] = [
-  'pdf',
-  'doc',
-  'docx',
-  'ppt',
-  'pptx',
-  'xls',
-  'xlsx',
-  'zip',
-  'png',
-  'jpg',
-  'jpeg',
-  'img',
-  'com',
-  'exe',
-] as const;
+/** Files are uploaded one after another; a batch is capped to keep the queue visible. */
+export const MAX_FILES_PER_BATCH = 20;
 
 export interface UploadDropzoneProps {
   onFilesSelected: (files: File[]) => void;
   isUploading?: boolean | undefined;
   error?: string | null | undefined;
   onClearError?: (() => void) | undefined;
-  maxSizeBytes?: number | undefined;
-  acceptedTypes?: readonly string[] | undefined;
+  /** Effective limit of the target application's active policy (from GET /api/v1/settings). */
+  maxSizeBytes: number;
+  /** Extensions the policy allows, e.g. ['.pdf', '.png'] — used for the picker filter and the hint. */
+  allowedExtensions: readonly string[];
+  /** Human readable list, e.g. "PDF, PNG, ZIP". */
+  supportedLabel: string;
+  /** Disabled with this message (e.g. uploads switched off, or no application can accept uploads). */
+  disabledReason?: string | null | undefined;
   className?: string | undefined;
 }
 
+/**
+ * Drop target for the Upload Center. It only checks what the browser can know for sure (empty
+ * file, size above the policy limit); the extension, MIME, magic-byte and double-extension
+ * checks are enforced by the gateway when the session is created and the bytes arrive, and
+ * their RFC 7807 error is shown here verbatim.
+ */
 export function UploadDropzone({
   onFilesSelected,
   isUploading = false,
   error: externalError,
   onClearError,
-  maxSizeBytes = MAX_FILE_SIZE_BYTES,
-  acceptedTypes = DEFAULT_ACCEPTED_EXTENSIONS,
+  maxSizeBytes,
+  allowedExtensions,
+  supportedLabel,
+  disabledReason,
   className,
 }: UploadDropzoneProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [internalError, setInternalError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const displayError = externalError ?? internalError;
+  const displayError = [internalError, externalError].filter(Boolean).join(' · ') || null;
 
   const handleDismissError = useCallback(() => {
     setInternalError(null);
@@ -65,71 +64,33 @@ export function UploadDropzone({
       if (file.size > maxSizeBytes) {
         return {
           valid: false,
-          errorMessage: `File exceeds maximum allowed size of 500 MB (provided: ${formatBytes(file.size)}).`,
-        };
-      }
-
-      const nameParts = file.name.split('.');
-      if (nameParts.length < 2) {
-        return {
-          valid: false,
-          errorMessage: 'File has no extension. Please select a valid file.',
-        };
-      }
-
-      // Suspicious double extension detection (e.g. invoice.pdf.exe)
-      if (nameParts.length > 2) {
-        const secondLast = nameParts[nameParts.length - 2]?.toLowerCase() ?? '';
-        const last = nameParts[nameParts.length - 1]?.toLowerCase() ?? '';
-        const dangerousExtensions = ['exe', 'com', 'bat', 'cmd', 'vbs', 'ps1', 'scr'];
-        const innocentExtensions = ['pdf', 'doc', 'docx', 'xlsx', 'xls', 'png', 'jpg', 'txt'];
-        if (innocentExtensions.includes(secondLast) && dangerousExtensions.includes(last)) {
-          return {
-            valid: false,
-            errorMessage: `Suspicious double extension detected: .${secondLast}.${last}. Upload blocked for security.`,
-          };
-        }
-      }
-
-      const ext = nameParts[nameParts.length - 1]?.toLowerCase() ?? '';
-      const allowed = acceptedTypes.map((t) => t.toLowerCase().replace(/^\./, ''));
-      if (!allowed.includes(ext)) {
-        return {
-          valid: false,
-          errorMessage: `Unsupported file format: .${ext}. Allowed formats: PDF, DOCX, PPTX, XLSX, ZIP, IMG, etc.`,
+          errorMessage: `File exceeds the policy limit of ${formatBytes(maxSizeBytes)} (provided: ${formatBytes(file.size)}).`,
         };
       }
 
       return { valid: true };
     },
-    [maxSizeBytes, acceptedTypes],
+    [maxSizeBytes],
   );
 
   const processFiles = useCallback(
     (rawFiles: FileList | File[]) => {
-      const fileList = Array.from(rawFiles);
+      const fileList = Array.from(rawFiles).slice(0, MAX_FILES_PER_BATCH);
       if (fileList.length === 0) return;
 
       const validFiles: File[] = [];
-      let firstError: string | null = null;
-
+      const errors: string[] = [];
       for (const file of fileList) {
         const validation = validateFile(file);
-        if (!validation.valid) {
-          firstError = validation.errorMessage || 'File validation failed';
-          break;
-        } else {
-          validFiles.push(file);
-        }
+        if (validation.valid) validFiles.push(file);
+        else errors.push(`${file.name}: ${validation.errorMessage || 'File validation failed'}`);
+      }
+      if (rawFiles.length > MAX_FILES_PER_BATCH) {
+        errors.push(`Only the first ${MAX_FILES_PER_BATCH} files are uploaded per batch.`);
       }
 
-      if (firstError) {
-        setInternalError(firstError);
-        return;
-      }
-
-      setInternalError(null);
       onClearError?.();
+      setInternalError(errors.length ? errors.join(' · ') : null);
       if (validFiles.length > 0) {
         onFilesSelected(validFiles);
       }
@@ -165,23 +126,23 @@ export function UploadDropzone({
       e.stopPropagation();
       setIsDragging(false);
 
-      if (isUploading) return;
+      if (isUploading || disabledReason) return;
 
       const dt = e.dataTransfer;
       if (dt && dt.files && dt.files.length > 0) {
         processFiles(dt.files);
       }
     },
-    [isUploading, processFiles],
+    [isUploading, disabledReason, processFiles],
   );
 
   const handleBrowseClick = useCallback(() => {
-    if (isUploading) return;
+    if (isUploading || disabledReason) return;
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
       fileInputRef.current.click();
     }
-  }, [isUploading]);
+  }, [isUploading, disabledReason]);
 
   const handleFileInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -215,13 +176,16 @@ export function UploadDropzone({
         multiple
         tabIndex={-1}
         className="hidden"
-        accept={acceptedTypes.map((ext) => (ext.startsWith('.') ? ext : `.${ext}`)).join(',')}
+        accept={allowedExtensions.length > 0 ? allowedExtensions.join(',') : undefined}
         onChange={handleFileInputChange}
       />
 
       <UploadCloud className="h-14 w-14 text-[#d2f84b] stroke-[1.75] mb-3 select-none" />
 
       <h2 className="text-lg font-bold text-white tracking-tight">Drag &amp; drop files here</h2>
+      <p className="mt-1 text-[11px] text-neutral-500">
+        One or several files — each one is quarantined and scanned separately
+      </p>
 
       <div className="flex items-center gap-3 w-48 max-w-full my-4">
         <div className="h-px flex-1 bg-[#242724]" />
@@ -232,7 +196,8 @@ export function UploadDropzone({
       <button
         type="button"
         onClick={handleBrowseClick}
-        disabled={isUploading}
+        disabled={isUploading || Boolean(disabledReason)}
+        title={disabledReason ?? undefined}
         className="inline-flex items-center gap-2 rounded-lg bg-[#d2f84b] hover:bg-[#e2fa6c] active:bg-[#c4eb3e] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#0a0b0a] shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none"
       >
         <FolderOpen className="h-4 w-4 text-[#0a0b0a] stroke-[2.2]" />
@@ -240,13 +205,15 @@ export function UploadDropzone({
       </button>
 
       <div className="mt-5 space-y-1 text-xs text-neutral-400">
-        <p>Supported: PDF, DOCX, PPTX, XLSX, ZIP, IMG, etc.</p>
-        <p className="text-neutral-400">Max size: 500 MB (per file)</p>
+        <p>Supported: {supportedLabel || '—'}</p>
+        <p className="text-neutral-400">Max size: {formatBytes(maxSizeBytes)} (per file)</p>
+        {disabledReason && <p className="text-[#e8b84c]">{disabledReason}</p>}
       </div>
 
       {displayError && (
         <div
           role="alert"
+          data-testid="upload-error"
           aria-live="assertive"
           className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-[#ef5555]/40 bg-[#281313] px-3.5 py-2.5 text-xs text-[#ef5555] max-w-md w-full animate-in fade-in"
         >

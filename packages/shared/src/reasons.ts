@@ -18,7 +18,10 @@ export type CheckId =
   | 'scanner.ooxml.relationship'
   | 'scanner.image.trailing'
   | 'scanner.signature.embedded'
-  | 'scanner.polyglot';
+  | 'scanner.polyglot'
+  | 'scanner.magic'
+  | 'scanner.ooxml.container'
+  | 'scanner.archive.entries';
 
 export type CanonicalReasonCode =
   // Universal

@@ -172,6 +172,37 @@ describe('API Integration — Security Decisions & Human Review Endpoints (Phase
           return { rows: row ? [row] : [] };
         }
 
+        // Superseding decision recorded through sd_record_human_review() (migration 015)
+        if (sql.includes('sd_record_human_review(')) {
+          const prior = mockDbRows[params[0] as string];
+          if (!prior) return { rows: [] };
+          const newId = crypto.randomUUID();
+          mockDbRows[newId] = {
+            ...prior,
+            id: newId,
+            decision: params[1],
+            primary_reason: params[2],
+            severity: params[3],
+            confidence: params[4],
+            risk_score: params[5],
+            policy_result: params[6],
+            scanner_result: params[7],
+            integrity_result: params[8],
+            authorization_result: params[9],
+            record: JSON.parse(params[10] as string),
+            engine_version: params[11],
+            decided_by: params[12],
+            supersedes_id: prior.id,
+            created_at: new Date(),
+          };
+          return { rows: [{ id: newId }] };
+        }
+
+        if (sql.includes('FROM security_decisions WHERE id = $1')) {
+          const row = mockDbRows[params[0] as string];
+          return { rows: row ? [row] : [] };
+        }
+
         // Insert new superseding decision
         if (sql.includes('INSERT INTO security_decisions')) {
           const newId = crypto.randomUUID();

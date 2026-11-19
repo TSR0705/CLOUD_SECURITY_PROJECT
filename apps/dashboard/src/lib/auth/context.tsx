@@ -9,6 +9,8 @@ import type {
   RefreshResponse,
 } from '../../types/auth';
 
+import { configureApiAuth } from '../api/client';
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -16,6 +18,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const refreshTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const tokenRef = useRef<string | null>(null);
+  tokenRef.current = accessToken;
+  const refreshInFlight = useRef<Promise<string | null> | null>(null);
 
   const clearRefreshTimer = useCallback(() => {
     if (refreshTimerRef.current) {
@@ -50,6 +55,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       const data: RefreshResponse = await res.json();
+      tokenRef.current = data.accessToken;
       setAccessToken(data.accessToken);
       scheduleRefresh(data.expiresIn);
       return data.accessToken;
@@ -74,6 +80,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       const data: LoginResponse = await res.json();
+      tokenRef.current = data.accessToken;
       setUser(data.user);
       setAccessToken(data.accessToken);
       scheduleRefresh(data.expiresIn);
@@ -114,8 +121,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }).catch(() => null);
 
           if (meRes && meRes.ok) {
-            const userData = await meRes.json();
-            if (mounted) setUser(userData);
+            const userData = (await meRes.json()) as { user?: User } & Partial<User>;
+            const profile = (userData.user ?? userData) as User;
+            if (mounted) setUser(profile);
           }
         }
       } finally {
@@ -129,6 +137,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       clearRefreshTimer();
     };
   }, [refresh, clearRefreshTimer]);
+
+  // Every API service call reads the in-memory token and refreshes once on 401.
+  configureApiAuth({
+    getToken: () => tokenRef.current,
+    refresh: () => {
+      if (!refreshInFlight.current) {
+        refreshInFlight.current = refresh().finally(() => {
+          refreshInFlight.current = null;
+        });
+      }
+      return refreshInFlight.current;
+    },
+  });
 
   const value: AuthContextValue = {
     user,

@@ -18,8 +18,8 @@ describe('PostgreSQL Schema & Security Invariants (DB-01 to DB-30)', () => {
 
   it('DB-01: Migration succeeds from an empty database and records pgmigrations', async () => {
     const res = await pool.query('SELECT count(*)::int as count FROM pgmigrations');
-    // 9 P3 base migrations + 1 P7 dashboard auth grants migration (010) + 1 P8 policy upload session migration (011) + 1 P17 scan results grants migration (012) + 1 P21 audit grants migration (013) + 1 P22 privilege separation migration (014)
-    expect(res.rows[0].count).toBe(14);
+    // 9 P3 base migrations + 1 P7 dashboard auth grants migration (010) + 1 P8 policy upload session migration (011) + 1 P17 scan results grants migration (012) + 1 P21 audit grants migration (013) + 1 P22 privilege separation migration (014) + 1 P31 dashboard migration (015)
+    expect(res.rows[0].count).toBe(15);
   });
 
   it('DB-02: All 16 required tables exist', async () => {
@@ -344,8 +344,8 @@ describe('PostgreSQL Schema & Security Invariants (DB-01 to DB-30)', () => {
         SELECT count(*)::int as count FROM information_schema.tables
         WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
       `);
-      // 16 tables + 1 pgmigrations
-      expect(tblRes.rows[0].count).toBe(17);
+      // 22 tables (16 from 001–014, 6 from 015_p31_dashboard) + 1 pgmigrations
+      expect(tblRes.rows[0].count).toBe(23);
       await testPool.end();
 
       // Verify P7 least-privilege grants for sug_api on the fresh database
@@ -374,8 +374,11 @@ describe('PostgreSQL Schema & Security Invariants (DB-01 to DB-30)', () => {
 
       await apiPool.end();
     } finally {
-      await client.query(`DROP DATABASE IF EXISTS ${testDb}`);
+      // WITH (FORCE) so a failed assertion above (which leaves a pool open) is reported as
+      // itself instead of being masked by a 'database is being accessed' error here.
+      await client.query(`DROP DATABASE IF EXISTS ${testDb} WITH (FORCE)`);
       client.release();
     }
-  });
+    // Fifteen migrations against a fresh database take longer than the 5 s default on Docker Desktop.
+  }, 60_000);
 });

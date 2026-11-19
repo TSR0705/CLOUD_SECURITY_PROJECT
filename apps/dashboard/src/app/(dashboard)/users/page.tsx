@@ -1,55 +1,182 @@
 'use client';
 
-import React from 'react';
-import { Users, UserCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { Plus } from 'lucide-react';
+import { TwoToneHeader } from '../../../components/ui/two-tone-header';
+import { Button } from '../../../components/ui/button';
 import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from '../../../components/ui/card';
-import { Badge } from '../../../components/ui/badge';
+  UsersKpiGrid,
+  UsersChartsGrid,
+  UsersTable,
+  AddUserModal,
+  EditUserModal,
+  DeleteUserDialog,
+} from '../../../components/users';
+import { LoadingBlock, ErrorBlock } from '../../../components/ui/state-panels';
+import { usersService } from '../../../lib/api';
+import { ApiError, errorMessage } from '../../../lib/api/client';
+import { useAuth } from '../../../lib/auth/context';
+import { usePointInTime } from '../../../lib/range/range-context';
+import type { User, AddUserInput, UpdateUserInput } from '../../../lib/types/domain';
 
 export default function UsersPage() {
+  usePointInTime();
+  const { user: me } = useAuth();
+  const isAdmin = me?.role === 'admin';
+  const qc = useQueryClient();
+  const [search, setSearch] = useState('');
+  const [role, setRole] = useState('All Roles');
+  const [status, setStatus] = useState('All');
+  const [page, setPage] = useState(1);
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+  const [addUserOpen, setAddUserOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [deletingUser, setDeletingUser] = useState<User | null>(null);
+
+  const users = useQuery({
+    queryKey: ['users', { page, search: search.trim(), role, status }],
+    queryFn: () =>
+      usersService.getUsers({
+        page,
+        pageSize: 5,
+        search: search.trim() || undefined,
+        role: role === 'All Roles' ? undefined : role,
+        status: status === 'All' ? undefined : status,
+      }),
+    placeholderData: keepPreviousData,
+  });
+
+  const refresh = () => qc.invalidateQueries({ queryKey: ['users'] });
+  const rethrow = (err: unknown): never => {
+    throw new Error(errorMessage(err));
+  };
+
+  const handleAddUser = async (data: AddUserInput) => {
+    const created = await usersService.addUser(data).catch(rethrow);
+    toast.success(`User ${created.email} created`);
+    setPage(1);
+    await refresh();
+  };
+  const handleUpdateUser = async (id: string, data: UpdateUserInput) => {
+    await usersService.updateUser(id, data).catch(rethrow);
+    toast.success('User updated');
+    await refresh();
+  };
+  const handleDeleteUser = async (id: string) => {
+    await usersService.deleteUser(id).catch(rethrow);
+    toast.success('User deleted (deactivated and sessions revoked)');
+    setSelectedUserIds((prev) => prev.filter((item) => item !== id));
+    await refresh();
+  };
+  const bulk = async (ids: string[], op: 'lock' | 'delete') => {
+    let ok = 0;
+    const failures: string[] = [];
+    for (const id of ids) {
+      try {
+        if (op === 'lock') await usersService.updateUser(id, { status: 'Locked' });
+        else await usersService.deleteUser(id);
+        ok++;
+      } catch (err) {
+        failures.push(err instanceof ApiError ? err.problem.detail : errorMessage(err));
+      }
+    }
+    if (ok) toast.success(`${op === 'lock' ? 'Locked' : 'Deleted'} ${ok} user(s)`);
+    if (failures.length) toast.error(`${failures.length} failed: ${failures[0]}`);
+    setSelectedUserIds([]);
+    await refresh();
+  };
+
+  const data = users.data;
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-            <Users className="h-6 w-6 text-[#d2f84b]" />
-            User Management
-          </h1>
-          <p className="text-xs text-neutral-400 mt-1">
-            Operator RBAC roles, tenant memberships, and active administrative sessions.
-          </p>
-        </div>
-        <Badge variant="accent" size="md">
-          ADMINISTRATION
-        </Badge>
-      </div>
+      <TwoToneHeader
+        primaryTitle="User"
+        accentTitle="Management"
+        subtitle="Manage users, roles and access to the Secure Upload Gateway"
+        actions={
+          <Button
+            type="button"
+            onClick={() => setAddUserOpen(true)}
+            disabled={!isAdmin}
+            title={isAdmin ? 'Create a dashboard account' : 'Only administrators can add users'}
+            className="bg-[#d2f84b] text-black hover:bg-[#e2fa6c] font-semibold rounded-xl px-4 py-2 flex items-center gap-2 cursor-pointer transition-colors disabled:opacity-50"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add User</span>
+          </Button>
+        }
+      />
 
-      <Card className="border-[#242724] bg-[#141614]">
-        <CardHeader>
-          <CardTitle className="text-base text-white">Operator & Role Management</CardTitle>
-          <CardDescription className="text-xs text-neutral-400">
-            Route: /users • Group: Administration
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col items-center justify-center p-12 text-center border border-dashed border-[#2b2f2a] rounded-2xl bg-[#0f110f]">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1b2216] border border-[#d2f84b]/40 text-[#d2f84b] mb-4">
-              <UserCheck className="h-6 w-6" />
-            </div>
-            <h3 className="text-sm font-semibold text-white mb-1">Global Layout Ready</h3>
-            <p className="text-xs text-neutral-400 max-w-md">
-              The User Management view is wired to the global dashboard layout. Operator invite
-              tables, role assignment modals, and session revocation tools will be implemented in
-              Phase 2.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      {users.isLoading ? (
+        <LoadingBlock height={360} />
+      ) : users.isError && !data ? (
+        <ErrorBlock error={users.error} onRetry={() => void users.refetch()} />
+      ) : data ? (
+        <>
+          <UsersKpiGrid metrics={data.metrics} />
+          <UsersChartsGrid data={data} onRefresh={() => void users.refetch()} />
+          <UsersTable
+            users={data.users}
+            total={data.total}
+            page={data.page}
+            pageSize={data.pageSize}
+            totalPages={data.totalPages}
+            search={search}
+            role={role}
+            status={status}
+            onStatusChange={(v) => {
+              setStatus(v);
+              setPage(1);
+            }}
+            canManage={isAdmin}
+            onBulkLock={(ids) => void bulk(ids, 'lock')}
+            onBulkDelete={(ids) => void bulk(ids, 'delete')}
+            selectedUserIds={selectedUserIds}
+            onSelectAll={(checked) => {
+              const ids = data.users.map((u) => u.id);
+              setSelectedUserIds((prev) =>
+                checked
+                  ? Array.from(new Set([...prev, ...ids]))
+                  : prev.filter((id) => !ids.includes(id)),
+              );
+            }}
+            onSelectUser={(id, checked) =>
+              setSelectedUserIds((prev) => (checked ? [...prev, id] : prev.filter((x) => x !== id)))
+            }
+            onSearchChange={(val) => {
+              setSearch(val);
+              setPage(1);
+            }}
+            onRoleChange={(val) => {
+              setRole(val);
+              setPage(1);
+            }}
+            onPageChange={(p) => setPage(p)}
+            onEditUser={(u) => setEditingUser(u)}
+            onDeleteUser={(u) => setDeletingUser(u)}
+          />
+        </>
+      ) : null}
+
+      <AddUserModal
+        isOpen={addUserOpen}
+        onClose={() => setAddUserOpen(false)}
+        onAddUser={handleAddUser}
+      />
+      <EditUserModal
+        user={editingUser}
+        isOpen={Boolean(editingUser)}
+        onClose={() => setEditingUser(null)}
+        onUpdateUser={handleUpdateUser}
+      />
+      <DeleteUserDialog
+        user={deletingUser}
+        isOpen={Boolean(deletingUser)}
+        onClose={() => setDeletingUser(null)}
+        onConfirmDelete={handleDeleteUser}
+      />
     </div>
   );
 }

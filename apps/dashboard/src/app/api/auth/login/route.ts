@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
+import { rescopeRefreshCookie } from '../../../../lib/auth/cookie-path';
 
 const SUG_API_URL =
-  process.env.SUG_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:3000';
+  process.env.SUG_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:3001';
 
 export async function POST(request: Request) {
   try {
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
     const response = NextResponse.json(data, { status: apiRes.status });
 
     // Forward Set-Cookie header if present
-    const setCookie = apiRes.headers.get('set-cookie');
+    const setCookie = rescopeRefreshCookie(apiRes.headers.get('set-cookie'));
     if (setCookie) {
       response.headers.set('set-cookie', setCookie);
     }

@@ -27,7 +27,11 @@ export function SidebarGroup({
   if (visibleItems.length === 0) return null;
 
   return (
-    <div className="flex flex-col items-center gap-2" role="group" aria-label={group.title}>
+    <div
+      className="flex flex-col items-center gap-2 shrink-0"
+      role="group"
+      aria-label={group.title}
+    >
       {showDivider && <div className="w-6 h-[1px] bg-[#222522] my-1 mx-auto" aria-hidden="true" />}
       {visibleItems.map((item) => {
         const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);

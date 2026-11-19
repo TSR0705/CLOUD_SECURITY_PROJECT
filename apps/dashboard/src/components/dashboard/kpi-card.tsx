@@ -10,9 +10,11 @@ export interface KpiCardProps {
   change: string;
   icon: ComponentType<{ className?: string }>;
   className?: string | undefined;
+  /** Explains what the change badge compares (shown as a tooltip). */
+  changeHint?: string | undefined;
 }
 
-export function KpiCard({ title, value, change, icon: Icon, className }: KpiCardProps) {
+export function KpiCard({ title, value, change, icon: Icon, className, changeHint }: KpiCardProps) {
   return (
     <div
       className={cn(
@@ -29,7 +31,15 @@ export function KpiCard({ title, value, change, icon: Icon, className }: KpiCard
       {/* Bottom Row: Big Value + Trend Pill */}
       <div className="mt-4 flex items-baseline justify-between gap-2">
         <span className="text-3xl font-extrabold tracking-tight text-black">{value}</span>
-        <span className="rounded-full bg-black px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
+        <span
+          className="rounded-full bg-black px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs"
+          title={
+            changeHint ??
+            (change === '—'
+              ? 'No data in the previous period to compare with'
+              : 'Change vs the previous period')
+          }
+        >
           {change}
         </span>
       </div>

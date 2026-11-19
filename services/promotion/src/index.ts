@@ -18,3 +18,4 @@ export const Service_PromotionInfo: Service_PromotionInfo = {
 export * from './types.js';
 export * from './promoter.js';
 export * from './worker.js';
+export * from './decision-worker.js';

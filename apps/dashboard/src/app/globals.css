@@ -38,6 +38,26 @@
   color-scheme: dark;
 }
 
+/* Density: the console is designed at ~1440–1500 px. On laptop-class widths the whole UI
+   (Tailwind rem units) is rendered at 15 px so the screens fit like the reference designs;
+   phones/tablets and large desktop monitors keep 16 px. */
+html {
+  font-size: 16px;
+}
+@media (min-width: 1024px) and (max-width: 1919px) {
+  html {
+    font-size: 15px;
+  }
+}
+
+/* Hide scrollbars on the icon rail while keeping it scrollable on short screens. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 body {
   background-color: var(--color-bg);
   color: var(--color-text-primary);

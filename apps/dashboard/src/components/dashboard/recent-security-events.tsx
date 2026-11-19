@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { ChevronDown, ExternalLink } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
+export type EventsTimeframe = 'Day' | 'Week' | 'Month';
+
 export interface SecurityEvent {
   id: string;
   time: string;
@@ -12,69 +14,51 @@ export interface SecurityEvent {
   fileSize?: string | undefined;
   mimeType?: string | undefined;
   sha256?: string | undefined;
-  decision: 'ALLOW' | 'BLOCK' | 'QUARANTINE';
-  status: 'Clean' | 'Threat' | 'Review';
+  decision: string; // ALLOW | BLOCK | QUARANTINE | ERROR | PENDING
+  status: 'Clean' | 'Threat' | 'Review' | 'Pending' | 'Error';
+  finding?: string | undefined;
 }
 
 export interface RecentSecurityEventsProps {
-  events?: SecurityEvent[] | undefined;
+  events: SecurityEvent[];
+  total: number;
+  timeframe: EventsTimeframe;
+  onTimeframeChange: (t: EventsTimeframe) => void;
+  loading?: boolean | undefined;
   onSelectEvent?: ((event: SecurityEvent) => void) | undefined;
   className?: string | undefined;
 }
 
-const DEFAULT_EVENTS: SecurityEvent[] = [
-  {
-    id: '1',
-    time: '14:29 UTC',
-    fileId: '#FL-2048',
-    fileName: 'invoice.pdf',
-    fileSize: '2.4 MB',
-    mimeType: 'application/pdf',
-    sha256: 'a3f9b2d8901e4f3a7c8b2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a',
-    decision: 'ALLOW',
-    status: 'Clean',
-  },
-  {
-    id: '2',
-    time: '14:27 UTC',
-    fileId: '#FL-2047',
-    fileName: 'eicar.com',
-    fileSize: '68 KB',
-    mimeType: 'text/plain',
-    sha256: 'b7d2e144ac901e4f3a7c8b2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f',
-    decision: 'BLOCK',
-    status: 'Threat',
-  },
-  {
-    id: '3',
-    time: '14:21 UTC',
-    fileId: '#FL-2046',
-    fileName: 'report.zip',
-    fileSize: '48.9 MB',
-    mimeType: 'application/zip',
-    sha256: 'c91f0d7e2b901e4f3a7c8b2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f',
-    decision: 'QUARANTINE',
-    status: 'Review',
-  },
-  {
-    id: '4',
-    time: '14:18 UTC',
-    fileId: '#FL-2045',
-    fileName: 'contract.docx',
-    fileSize: '1.2 MB',
-    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    sha256: 'f0a6e89bc1901e4f3a7c8b2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f',
-    decision: 'ALLOW',
-    status: 'Clean',
-  },
-];
+const TF_TOTAL_LABEL: Record<EventsTimeframe, string> = {
+  Day: 'Today',
+  Week: 'Last 7 days',
+  Month: 'Last 30 days',
+};
+
+const DECISION_STYLES: Record<string, string> = {
+  ALLOW: 'border border-[#24c875]/40 bg-[#162718] text-[#24c875]',
+  BLOCK: 'border border-[#ef5555]/40 bg-[#2b1414] text-[#ef5555]',
+  QUARANTINE: 'border border-[#e8b84c]/40 bg-[#291f13] text-[#e8b84c]',
+  ERROR: 'border border-[#ef5555]/40 bg-[#2b1414] text-[#ef5555]',
+  PENDING: 'border border-neutral-600 bg-[#1b1d1b] text-neutral-300',
+};
+const STATUS_STYLES: Record<SecurityEvent['status'], string> = {
+  Clean: 'border border-[#24c875]/35 bg-[#142316] text-[#24c875]',
+  Threat: 'border border-[#ef5555]/35 bg-[#261313] text-[#ef5555]',
+  Review: 'border border-[#e8b84c]/35 bg-[#241c12] text-[#e8b84c]',
+  Pending: 'border border-neutral-600 bg-[#1b1d1b] text-neutral-300',
+  Error: 'border border-[#ef5555]/35 bg-[#261313] text-[#ef5555]',
+};
 
 export function RecentSecurityEvents({
-  events = DEFAULT_EVENTS,
+  events,
+  total,
+  timeframe,
+  onTimeframeChange,
+  loading,
   onSelectEvent,
   className,
 }: RecentSecurityEventsProps) {
-  const [timeframe, setTimeframe] = useState<'Day' | 'Week' | 'Month'>('Week');
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
   return (
@@ -88,7 +72,9 @@ export function RecentSecurityEvents({
       <div className="flex items-center justify-between pb-4">
         <div className="flex items-baseline gap-2.5">
           <h3 className="text-sm font-semibold text-white">Recent Security Events</h3>
-          <span className="text-xs text-neutral-400 font-normal">Total (Today)</span>
+          <span className="text-xs text-neutral-400 font-normal">
+            Total ({TF_TOTAL_LABEL[timeframe]}): {total.toLocaleString()}
+          </span>
         </div>
 
         {/* Timeframe Dropdown */}
@@ -109,7 +95,7 @@ export function RecentSecurityEvents({
                   key={t}
                   type="button"
                   onClick={() => {
-                    setTimeframe(t);
+                    onTimeframeChange(t);
                     setDropdownOpen(false);
                   }}
                   className={cn(
@@ -141,26 +127,29 @@ export function RecentSecurityEvents({
             </tr>
           </thead>
           <tbody className="divide-y divide-[#1e201e]">
+            {events.length === 0 && (
+              <tr>
+                <td colSpan={6} className="py-8 text-center text-neutral-500">
+                  {loading
+                    ? 'Loading events…'
+                    : `No uploads ${timeframe === 'Day' ? 'today' : `in the ${TF_TOTAL_LABEL[timeframe].toLowerCase()}`}`}
+                </td>
+              </tr>
+            )}
             {events.map((evt) => {
-              // Decision Pill Styling
-              const decisionStyles = {
-                ALLOW: 'border border-[#24c875]/40 bg-[#162718] text-[#24c875]',
-                BLOCK: 'border border-[#ef5555]/40 bg-[#2b1414] text-[#ef5555]',
-                QUARANTINE: 'border border-[#e8b84c]/40 bg-[#291f13] text-[#e8b84c]',
-              }[evt.decision];
-
-              // Status Pill Styling
-              const statusStyles = {
-                Clean: 'border border-[#24c875]/35 bg-[#142316] text-[#24c875]',
-                Threat: 'border border-[#ef5555]/35 bg-[#261313] text-[#ef5555]',
-                Review: 'border border-[#e8b84c]/35 bg-[#241c12] text-[#e8b84c]',
-              }[evt.status];
+              const decisionStyles = DECISION_STYLES[evt.decision] ?? DECISION_STYLES.PENDING;
+              const statusStyles = STATUS_STYLES[evt.status];
 
               return (
                 <tr key={evt.id} className="group hover:bg-[#191b19]/60 transition-colors">
                   <td className="py-3 font-mono text-neutral-300">{evt.time}</td>
                   <td className="py-3 font-mono text-neutral-400 font-medium">{evt.fileId}</td>
-                  <td className="py-3 text-neutral-200 font-medium">{evt.fileName}</td>
+                  <td
+                    className="py-3 text-neutral-200 font-medium max-w-[220px] truncate"
+                    title={evt.finding ? `${evt.fileName} — ${evt.finding}` : evt.fileName}
+                  >
+                    {evt.fileName}
+                  </td>
                   <td className="py-3 text-center">
                     <span
                       className={cn(

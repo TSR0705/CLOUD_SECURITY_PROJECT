@@ -145,10 +145,41 @@ export class UploadSessionService {
    * 4. Single-Use Capability: Prepares atomic claim state (is_claimed: false, status: 'CREATED').
    * 5. EdDSA Upload JWT: aud = 'sug-upload', jti, sid, 10 min expiry.
    */
+  private uploadsEnabledCache: { value: boolean; at: number } | null = null;
+
+  /** Reads the uploads.enabled system setting (cached for 5 s). Missing row ⇒ enabled. */
+  private async uploadsEnabled(): Promise<boolean> {
+    const now = Date.now();
+    if (this.uploadsEnabledCache && now - this.uploadsEnabledCache.at < 5000) {
+      return this.uploadsEnabledCache.value;
+    }
+    let value = true;
+    try {
+      const res = await this.db.query<{ value: unknown }>(
+        `SELECT value FROM system_settings WHERE key = 'uploads.enabled'`,
+      );
+      const row = res?.rows?.[0];
+      if (row && row.value === false) value = false;
+    } catch {
+      // Table absent (pre-015 schema) or query unsupported by a test double: keep default.
+    }
+    this.uploadsEnabledCache = { value, at: now };
+    return value;
+  }
+
   public async createSession(input: CreateUploadSessionInput): Promise<UploadSessionResponse> {
     // 1. Verify upload scope
     if (!input.app.scopes.includes('upload')) {
       throw new UploadSessionError("API key lacks required scope 'upload'", 403, 'FORBIDDEN_SCOPE');
+    }
+
+    // 1b. Administrative kill switch (Settings → "Allow File Uploads", migration 015).
+    if (!(await this.uploadsEnabled())) {
+      throw new UploadSessionError(
+        'File uploads are currently disabled by an administrator',
+        503,
+        'UPLOADS_DISABLED',
+      );
     }
 
     // 2. Resolve application's active policy

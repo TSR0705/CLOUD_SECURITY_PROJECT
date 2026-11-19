@@ -57,12 +57,15 @@ export function Sidebar({ className, onItemClick }: SidebarProps) {
     <aside
       aria-label="Main Navigation"
       className={cn(
-        'relative flex flex-col items-center justify-between w-16 shrink-0 pt-10 sm:pt-11 lg:pt-12 pb-3 select-none z-30',
+        'relative flex flex-col items-center w-14 shrink-0 min-h-0 pt-4 pb-3 select-none z-30',
         className,
       )}
     >
       {/* Top Navigation Groups */}
-      <nav className="flex flex-col items-center gap-3 w-full" aria-label="Application Sections">
+      <nav
+        className="flex flex-1 min-h-0 flex-col items-center gap-2.5 w-full overflow-y-auto overflow-x-hidden no-scrollbar py-1"
+        aria-label="Application Sections"
+      >
         {topGroups.map((group, index) => {
           const groupProps: React.ComponentProps<typeof SidebarGroup> = {
             group,
@@ -78,7 +81,7 @@ export function Sidebar({ className, onItemClick }: SidebarProps) {
       </nav>
 
       {/* Bottom Utility Actions (Settings & Logout) */}
-      <div className="flex flex-col items-center gap-2 pt-3 w-full border-t border-[#222522]">
+      <div className="flex shrink-0 flex-col items-center gap-2 pt-3 mt-2 w-full border-t border-[#222522]">
         <SidebarItem {...settingsProps} />
 
         <Tooltip
@@ -96,7 +99,7 @@ export function Sidebar({ className, onItemClick }: SidebarProps) {
             type="button"
             onClick={() => void logout()}
             aria-label="Sign out of control plane"
-            className="group relative flex h-11 w-11 items-center justify-center rounded-2xl bg-[#141514] border border-[#222522] text-neutral-400 hover:text-red-400 hover:bg-[#201515] hover:border-red-900/40 transition-all duration-150 outline-none cursor-pointer"
+            className="group relative flex h-10 w-10 items-center justify-center rounded-xl bg-[#141514] border border-[#222522] text-neutral-400 hover:text-red-400 hover:bg-[#201515] hover:border-red-900/40 transition-all duration-150 outline-none cursor-pointer"
           >
             <LogOut className="h-5 w-5 shrink-0 stroke-[1.75] transition-transform duration-150 group-hover:scale-105" />
           </button>

@@ -4,7 +4,6 @@ import React from 'react';
 import { Layers, ShieldCheck, AlertTriangle, Ban } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { SummaryMetrics } from '../../lib/types/files';
-import { CANONICAL_SUMMARY_METRICS } from '../../lib/data/fixtures';
 
 export interface FileMetricsCardsProps {
   /** Summary telemetry metrics containing counts and percentage trends */
@@ -15,12 +14,24 @@ export interface FileMetricsCardsProps {
   className?: string;
 }
 
+const EMPTY: SummaryMetrics = {
+  totalFiles: 0,
+  cleanFiles: 0,
+  quarantinedFiles: 0,
+  blockedFiles: 0,
+  totalChange: '—',
+  cleanChange: '—',
+  quarantinedChange: '—',
+  blockedChange: '—',
+};
+
 export function FileMetricsCards({ metrics, isLoading = false, className }: FileMetricsCardsProps) {
-  const currentMetrics = metrics || CANONICAL_SUMMARY_METRICS;
+  const currentMetrics = metrics ?? EMPTY;
 
   const cards = [
     {
       id: 'total',
+      hint: 'All uploaded files that are not deleted (= Clean + Quarantined)',
       label: 'Total Files',
       value: currentMetrics.totalFiles,
       change: currentMetrics.totalChange,
@@ -28,6 +39,7 @@ export function FileMetricsCards({ metrics, isLoading = false, className }: File
     },
     {
       id: 'clean',
+      hint: 'Promoted to trusted storage after an ALLOW decision',
       label: 'Clean Files',
       value: currentMetrics.cleanFiles,
       change: currentMetrics.cleanChange,
@@ -35,6 +47,7 @@ export function FileMetricsCards({ metrics, isLoading = false, className }: File
     },
     {
       id: 'quarantined',
+      hint: 'Held in the quarantine zone and never promoted: scanning, in review, error or blocked',
       label: 'Quarantined',
       value: currentMetrics.quarantinedFiles,
       change: currentMetrics.quarantinedChange,
@@ -42,6 +55,7 @@ export function FileMetricsCards({ metrics, isLoading = false, className }: File
     },
     {
       id: 'blocked',
+      hint: 'Blocked by a security decision; kept in quarantine, so also counted in Quarantined',
       label: 'Blocked Files',
       value: currentMetrics.blockedFiles,
       change: currentMetrics.blockedChange,
@@ -76,6 +90,7 @@ export function FileMetricsCards({ metrics, isLoading = false, className }: File
           <div
             key={card.id}
             data-testid={`metric-card-${card.id}`}
+            title={card.hint}
             className="rounded-2xl bg-[#d2f84b] text-[#0a0b0a] p-5 flex flex-col justify-between shadow-xs transition-transform duration-150 hover:scale-[1.01] select-none"
           >
             {/* Top row: Icon + Label */}
@@ -91,7 +106,10 @@ export function FileMetricsCards({ metrics, isLoading = false, className }: File
               <span className="text-3xl font-extrabold tracking-tight text-[#0a0b0a] tabular-nums">
                 {card.value.toLocaleString()}
               </span>
-              <span className="rounded-full bg-[#0a0b0a] text-[#d2f84b] text-xs font-bold font-mono px-2.5 py-0.5 tabular-nums">
+              <span
+                className="rounded-full bg-[#0a0b0a] text-[#d2f84b] text-xs font-bold font-mono px-2.5 py-0.5 tabular-nums"
+                title={currentMetrics.changeBasis ?? 'Change vs the previous period'}
+              >
                 {card.change}
               </span>
             </div>
