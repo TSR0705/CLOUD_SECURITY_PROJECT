@@ -3,8 +3,15 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Building2, Lock, Mail, User, UserPlus } from 'lucide-react';
 import { useConsole } from '../../../lib/console/context';
-import { Btn, Field, Notice, inputClass } from '../../../components/console/ui';
+import {
+  AuthError,
+  AuthField,
+  AuthShell,
+  AuthSubmit,
+  authInput,
+} from '../../../components/layout/auth-shell';
 
 export default function ConsoleSignupPage() {
   const { register } = useConsole();
@@ -21,9 +28,15 @@ export default function ConsoleSignupPage() {
     setForm({ ...form, [k]: e.target.value });
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--color-bg)] px-4 py-10 text-[var(--color-text-primary)]">
+    <AuthShell
+      tagline="Developer Console"
+      icon={UserPlus}
+      title="Create Your Developer Account"
+      subtitle="Free beta: 3 projects, 10 active API keys, 1,000 uploads a month, 25 MB per file. No payment details."
+      footer="E-mail addresses are not verified yet during the beta, so use an address you control."
+    >
       <form
-        className="w-full max-w-md space-y-4 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-6"
+        className="space-y-4"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
@@ -38,71 +51,71 @@ export default function ConsoleSignupPage() {
           }
         }}
       >
-        <h1 className="text-xl font-semibold">Create your developer account</h1>
-        <p className="text-sm text-[var(--color-text-secondary)]">
-          Free developer beta: up to 3 projects, 10 active API keys, 1,000 uploads a month and 25 MB
-          per file. No payment details are needed.
-        </p>
-        {error && <Notice tone="error">{error}</Notice>}
-        <Field label="Your name">
+        {error && <AuthError>{error}</AuthError>}
+        <AuthField id="signup-name" label="Your name" icon={User}>
           <input
-            className={inputClass}
+            id="signup-name"
+            className={authInput}
             required
             maxLength={80}
             value={form.displayName}
             onChange={set('displayName')}
           />
-        </Field>
-        <Field label="Work e-mail">
+        </AuthField>
+        <AuthField id="signup-email" label="Work e-mail" icon={Mail}>
           <input
-            className={inputClass}
+            id="signup-email"
+            className={authInput}
             type="email"
             autoComplete="email"
+            placeholder="you@company.com"
             required
             value={form.email}
             onChange={set('email')}
           />
-        </Field>
-        <Field
+        </AuthField>
+        <AuthField
+          id="signup-org"
           label="Organization name"
+          icon={Building2}
           hint="Your company or team. You can invite teammates later."
         >
           <input
-            className={inputClass}
+            id="signup-org"
+            className={authInput}
             required
             minLength={2}
             maxLength={80}
             value={form.organizationName}
             onChange={set('organizationName')}
           />
-        </Field>
-        <Field
+        </AuthField>
+        <AuthField
+          id="signup-password"
           label="Password"
+          icon={Lock}
           hint="At least 12 characters with upper-case, lower-case and a number."
         >
           <input
-            className={inputClass}
+            id="signup-password"
+            className={authInput}
             type="password"
             autoComplete="new-password"
+            placeholder="••••••••••••"
             required
             minLength={12}
             value={form.password}
             onChange={set('password')}
           />
-        </Field>
-        <Notice tone="warning">
-          E-mail addresses are not verified yet during the beta, so use an address you control.
-        </Notice>
-        <Btn variant="accent" type="submit" className="w-full" disabled={busy}>
-          {busy ? 'Creating account…' : 'Create account'}
-        </Btn>
-        <p className="text-sm text-[var(--color-text-secondary)]">
+        </AuthField>
+        <AuthSubmit busy={busy}>Create Account</AuthSubmit>
+        <p className="text-center text-xs text-neutral-400">
           Already have an account?{' '}
-          <Link className="text-[var(--color-accent)]" href="/console/login">
+          <Link className="text-[#d2f84b] hover:underline" href="/console/login">
             Sign in
           </Link>
         </p>
       </form>
-    </main>
+    </AuthShell>
   );
 }

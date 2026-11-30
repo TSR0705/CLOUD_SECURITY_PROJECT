@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { ArrowLeft, Copy, KeyRound, Search } from 'lucide-react';
 import {
   can,
   formatBytes,
@@ -10,13 +11,24 @@ import {
   when,
   type ConsoleOrg,
 } from '../../../../lib/console/context';
+import { TwoToneHeader } from '../../../../components/ui/two-tone-header';
+import { LoadingBlock } from '../../../../components/ui/state-panels';
+import {
+  TableSearch,
+  TotalChip,
+  panel,
+  selectClass,
+  tbl,
+} from '../../../../components/ui/data-kit';
 import {
   Btn,
+  ConfirmDialog,
   Field,
   Notice,
   Panel,
   Pill,
   RequireCustomer,
+  TabBar,
   inputClass,
 } from '../../../../components/console/ui';
 import { QuickStart } from '../../docs/quickstart';
@@ -54,9 +66,11 @@ function Keys({ project }: { project: Project }) {
   const { api } = useConsole();
   const [keys, setKeys] = useState<Key[] | null>(null);
   const [shown, setShown] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [scopes, setScopes] = useState<string[]>(['upload', 'read']);
   const [expires, setExpires] = useState('');
+  const [confirm, setConfirm] = useState<{ key: Key; action: 'rotate' | 'revoke' } | null>(null);
   const writable = can(project.yourRole, 'developer');
 
   const load = useCallback(async () => {
@@ -80,31 +94,43 @@ function Keys({ project }: { project: Project }) {
     }
   }
 
+  const showKey = (k: string) => {
+    setCopied(false);
+    setShown(k);
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {error && <Notice tone="error">{error}</Notice>}
       {shown && (
-        <Panel title="Your new API key">
+        <Panel title="Your New API Key">
           <Notice tone="warning">
             Copy it now. SUG stores only a keyed hash, so this key cannot be shown again.
           </Notice>
           <code
-            className="mt-3 block break-all rounded-sm bg-[var(--color-bg)] p-3 font-mono text-sm"
+            className="mt-3 block break-all rounded-xl border border-[#242724] bg-[#0e100e] p-3 font-mono text-xs text-[#d2f84b]"
             data-testid="new-api-key"
           >
             {shown}
           </code>
           <div className="mt-3 flex gap-2">
-            <Btn onClick={() => void navigator.clipboard?.writeText(shown)}>Copy</Btn>
-            <Btn variant="ghost" onClick={() => setShown(null)}>
-              I have stored it
+            <Btn
+              variant="accent"
+              onClick={() => {
+                void navigator.clipboard?.writeText(shown);
+                setCopied(true);
+              }}
+            >
+              <Copy className="h-4 w-4" />
+              <span>{copied ? 'Copied' : 'Copy'}</span>
             </Btn>
+            <Btn onClick={() => setShown(null)}>I have stored it</Btn>
           </div>
         </Panel>
       )}
       {writable && (
         <Panel
-          title="Create an API key"
+          title="Create an API Key"
           description="Server-side use only. Never put an API key in browser or mobile code."
         >
           <form
@@ -116,121 +142,152 @@ function Keys({ project }: { project: Project }) {
                   method: 'POST',
                   body: { scopes, ...(expires ? { expiresInDays: Number(expires) } : {}) },
                 });
-                setShown(r.apiKey);
+                showKey(r.apiKey);
               });
             }}
           >
-            <fieldset className="flex gap-4 text-sm">
-              {['upload', 'read', 'files:delete'].map((s) => (
-                <label key={s} className="flex items-center gap-1">
-                  <input
-                    type="checkbox"
-                    checked={scopes.includes(s)}
-                    onChange={(e) =>
-                      setScopes(e.target.checked ? [...scopes, s] : scopes.filter((x) => x !== s))
-                    }
-                  />
-                  {s}
-                </label>
-              ))}
+            <fieldset>
+              <legend className="mb-1 block text-xs font-medium text-neutral-300">Scopes</legend>
+              <div className="flex gap-4 py-2 text-xs text-neutral-300">
+                {['upload', 'read', 'files:delete'].map((s) => (
+                  <label key={s} className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="rounded border-[#333] bg-[#0e100e] accent-[#d2f84b] cursor-pointer h-3.5 w-3.5"
+                      checked={scopes.includes(s)}
+                      onChange={(e) =>
+                        setScopes(e.target.checked ? [...scopes, s] : scopes.filter((x) => x !== s))
+                      }
+                    />
+                    <span className="font-mono">{s}</span>
+                  </label>
+                ))}
+              </div>
             </fieldset>
-            <Field label="Expires after (days, optional)">
-              <input
-                className={inputClass}
-                type="number"
-                min={1}
-                max={365}
-                value={expires}
-                onChange={(e) => setExpires(e.target.value)}
-              />
-            </Field>
+            <div className="w-48">
+              <Field label="Expires after (days, optional)">
+                <input
+                  className={inputClass}
+                  type="number"
+                  min={1}
+                  max={365}
+                  value={expires}
+                  onChange={(e) => setExpires(e.target.value)}
+                />
+              </Field>
+            </div>
             <Btn variant="accent" type="submit" disabled={scopes.length === 0}>
-              Create key
+              <KeyRound className="h-4 w-4" />
+              <span>Create Key</span>
             </Btn>
           </form>
         </Panel>
       )}
-      <Panel title="Keys">
-        {keys === null ? (
-          <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>
-        ) : keys.length === 0 ? (
-          <p className="text-sm text-[var(--color-text-secondary)]">No keys yet.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-left text-[var(--color-text-secondary)]">
+      <div className={panel}>
+        <div className="flex items-center gap-2.5 pb-4 border-b border-[#242724]">
+          <h2 className="text-base font-semibold text-white">Keys</h2>
+          <TotalChip n={keys?.length ?? 0} />
+        </div>
+        <div className="overflow-x-auto">
+          <table className={tbl.table}>
+            <thead>
+              <tr className={tbl.headRow}>
+                <th className={tbl.th}>Key</th>
+                <th className={tbl.th}>Scopes</th>
+                <th className={tbl.th}>Status</th>
+                <th className={tbl.th}>Created</th>
+                <th className={tbl.th}>Expires</th>
+                <th className={tbl.th}>Last Used</th>
+                <th className={`${tbl.th} text-right`}>Action</th>
+              </tr>
+            </thead>
+            <tbody className={tbl.body}>
+              {keys === null ? (
                 <tr>
-                  <th className="py-2">Key</th>
-                  <th>Scopes</th>
-                  <th>Status</th>
-                  <th>Created</th>
-                  <th>Last used</th>
-                  <th />
+                  <td colSpan={7} className={tbl.empty}>
+                    Loading…
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {keys.map((k) => (
-                  <tr key={k.id} className="border-t border-[var(--color-border)]">
-                    <td className="py-2 font-mono text-xs">{k.prefix}</td>
-                    <td>{k.scopes.join(', ')}</td>
-                    <td>
+              ) : keys.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className={tbl.empty}>
+                    No keys yet.
+                  </td>
+                </tr>
+              ) : (
+                keys.map((k) => (
+                  <tr key={k.id} className={tbl.row}>
+                    <td className={`${tbl.td} font-mono text-neutral-200`}>{k.prefix}</td>
+                    <td className={`${tbl.td} font-mono text-neutral-300`}>
+                      {k.scopes.join(', ')}
+                    </td>
+                    <td className={tbl.td}>
                       <Pill value={k.status} />
                     </td>
-                    <td>
+                    <td className={`${tbl.td} font-mono text-neutral-400`}>
                       {when(k.createdAt)}
-                      <div className="text-xs text-[var(--color-text-secondary)]">
-                        {k.createdBy}
-                      </div>
+                      {k.createdBy && (
+                        <div className="text-[11px] text-neutral-500">{k.createdBy}</div>
+                      )}
                     </td>
-                    <td>{when(k.lastUsedAt)}</td>
-                    <td className="space-x-2 text-right">
+                    <td className={`${tbl.td} font-mono text-neutral-400`}>
+                      {k.expiresAt ? when(k.expiresAt) : 'Never'}
+                    </td>
+                    <td className={`${tbl.td} font-mono text-neutral-400`}>
+                      {k.lastUsedAt ? when(k.lastUsedAt) : 'Never'}
+                    </td>
+                    <td className={`${tbl.td} text-right`}>
                       {writable && k.status === 'active' && (
-                        <>
-                          <Btn
-                            onClick={() =>
-                              void act(async () => {
-                                if (
-                                  !window.confirm(
-                                    'Rotate this key? The current key stops working immediately.',
-                                  )
-                                )
-                                  return;
-                                const r = await api<{ apiKey: string }>(`/keys/${k.id}/rotate`, {
-                                  method: 'POST',
-                                  body: {},
-                                });
-                                setShown(r.apiKey);
-                              })
-                            }
-                          >
-                            Rotate
-                          </Btn>
+                        <div className="flex justify-end gap-2">
+                          <Btn onClick={() => setConfirm({ key: k, action: 'rotate' })}>Rotate</Btn>
                           <Btn
                             variant="danger"
-                            onClick={() =>
-                              void act(async () => {
-                                if (
-                                  !window.confirm(
-                                    'Revoke this key? Requests using it will be refused.',
-                                  )
-                                )
-                                  return;
-                                await api(`/keys/${k.id}/revoke`, { method: 'POST' });
-                              })
-                            }
+                            onClick={() => setConfirm({ key: k, action: 'revoke' })}
                           >
                             Revoke
                           </Btn>
-                        </>
+                        </div>
                       )}
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Panel>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <ConfirmDialog
+        open={confirm !== null}
+        danger={confirm?.action === 'revoke'}
+        title={confirm?.action === 'revoke' ? 'Revoke API Key' : 'Rotate API Key'}
+        subtitle="Recorded in the audit log"
+        confirmLabel={confirm?.action === 'revoke' ? 'Revoke' : 'Rotate'}
+        onClose={() => setConfirm(null)}
+        onConfirm={async () => {
+          if (!confirm) return;
+          const k = confirm.key;
+          if (confirm.action === 'rotate') {
+            const r = await api<{ apiKey: string }>(`/keys/${k.id}/rotate`, {
+              method: 'POST',
+              body: {},
+            });
+            showKey(r.apiKey);
+          } else {
+            await api(`/keys/${k.id}/revoke`, { method: 'POST' });
+          }
+          await load();
+        }}
+      >
+        <p>
+          {confirm?.action === 'revoke' ? 'Revoke' : 'Rotate'} key{' '}
+          <code className="text-[#d2f84b] font-mono">{confirm?.key.prefix}</code>?
+        </p>
+        <p className="text-neutral-400">
+          {confirm?.action === 'revoke'
+            ? 'Requests using it are refused from now on. This cannot be undone.'
+            : 'A new key is issued and shown once. The current key stops working immediately.'}
+        </p>
+      </ConfirmDialog>
     </div>
   );
 }
@@ -254,37 +311,42 @@ function Policy({ project, reload }: { project: Project; reload: () => Promise<v
     void load();
   }, [load]);
 
+  const row = 'flex flex-col gap-1 border-b border-[#1e221e] py-3 last:border-b-0';
+  const dt = 'text-[11px] font-semibold uppercase tracking-wider text-neutral-400';
+
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
       <Panel
-        title={`Active policy (version ${project.policy?.version ?? '—'})`}
+        title={`Active Policy · v${project.policy?.version ?? '—'}`}
         description="Checked before any byte is accepted, then enforced again by the scanner."
       >
-        <dl className="space-y-2 text-sm">
-          <div>
-            <dt className="text-[var(--color-text-secondary)]">Maximum file size</dt>
-            <dd>{formatBytes(Number(doc.maxFileSize))}</dd>
+        <dl className="text-xs">
+          <div className={row}>
+            <dt className={dt}>Maximum file size</dt>
+            <dd className="font-mono text-white">{formatBytes(Number(doc.maxFileSize))}</dd>
           </div>
-          <div>
-            <dt className="text-[var(--color-text-secondary)]">Allowed extensions</dt>
-            <dd>{(doc.allowedExtensions as string[] | undefined)?.join(' ') ?? '—'}</dd>
+          <div className={row}>
+            <dt className={dt}>Allowed extensions</dt>
+            <dd className="font-mono text-white">
+              {(doc.allowedExtensions as string[] | undefined)?.join(' ') ?? '—'}
+            </dd>
           </div>
-          <div>
-            <dt className="text-[var(--color-text-secondary)]">Allowed MIME types</dt>
-            <dd className="break-all">
+          <div className={row}>
+            <dt className={dt}>Allowed MIME types</dt>
+            <dd className="break-all font-mono text-neutral-300">
               {(doc.allowedMimeTypes as string[] | undefined)?.join(', ') ?? '—'}
             </dd>
           </div>
         </dl>
       </Panel>
       <Panel
-        title="Change policy"
+        title="Change Policy"
         description="Creates a new immutable version; uploads already in progress keep the version they started with."
       >
         {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
         {can(project.yourRole, 'admin') ? (
           <form
-            className="mt-3 space-y-3"
+            className="mt-3 space-y-4"
             onSubmit={async (e) => {
               e.preventDefault();
               setMsg(null);
@@ -306,7 +368,7 @@ function Policy({ project, reload }: { project: Project; reload: () => Promise<v
           >
             <Field label="Preset">
               <select
-                className={inputClass}
+                className={`${inputClass} cursor-pointer`}
                 value={preset}
                 onChange={(e) => setPreset(e.target.value)}
               >
@@ -329,27 +391,39 @@ function Policy({ project, reload }: { project: Project; reload: () => Promise<v
               />
             </Field>
             <Btn variant="accent" type="submit">
-              Save new version
+              Save New Version
             </Btn>
           </form>
         ) : (
-          <p className="text-sm text-[var(--color-text-secondary)]">
+          <p className="text-xs text-neutral-400">
             Only organization admins and owners can change policies.
           </p>
         )}
-        <h3 className="mt-6 text-sm font-semibold">History</h3>
-        <ul className="mt-2 space-y-1 text-sm">
-          {versions.map((v) => (
-            <li key={v.version} className="flex justify-between">
-              <span>
-                v{v.version} {v.active && <Pill value="active" />}
-              </span>
-              <span className="font-mono text-xs text-[var(--color-text-secondary)]">
-                {v.sha256.slice(0, 12)}…
-              </span>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-6 flex items-center gap-2.5">
+          <h3 className="text-sm font-semibold text-white">History</h3>
+          <TotalChip n={versions.length} />
+        </div>
+        <table className={`${tbl.table} mt-2`}>
+          <thead>
+            <tr className={tbl.headRow}>
+              <th className={tbl.th}>Version</th>
+              <th className={tbl.th}>SHA-256</th>
+              <th className={tbl.th}>Created</th>
+            </tr>
+          </thead>
+          <tbody className={tbl.body}>
+            {versions.map((v) => (
+              <tr key={v.version} className={tbl.row}>
+                <td className={tbl.td}>
+                  <span className="mr-2 font-mono text-white">v{v.version}</span>
+                  {v.active && <Pill value="active" />}
+                </td>
+                <td className={`${tbl.td} font-mono text-neutral-400`}>{v.sha256.slice(0, 12)}…</td>
+                <td className={`${tbl.td} font-mono text-neutral-400`}>{when(v.createdAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </Panel>
     </div>
   );
@@ -376,82 +450,112 @@ function Files({ project }: { project: Project }) {
   }, [api, project.id, status, search, offset]);
 
   return (
-    <Panel
-      title="Files"
-      description="Everything uploaded through this project's API keys, newest first."
-    >
-      <div className="mb-3 flex flex-wrap gap-3">
-        <input
-          className={`${inputClass} max-w-xs`}
-          placeholder="Search file name"
-          value={search}
-          onChange={(e) => {
-            setOffset(0);
-            setSearch(e.target.value);
-          }}
-        />
-        <select
-          className={`${inputClass} max-w-[200px]`}
-          value={status}
-          onChange={(e) => {
-            setOffset(0);
-            setStatus(e.target.value);
-          }}
-          aria-label="Status filter"
-        >
-          <option value="">All statuses</option>
-          {['PROMOTED', 'BLOCKED', 'IN_REVIEW', 'QUARANTINED', 'SCANNING', 'ERROR'].map((s) => (
-            <option key={s} value={s}>
-              {s.replace('_', ' ')}
-            </option>
-          ))}
-        </select>
+    <div className={panel}>
+      <div className="flex flex-col gap-4 pb-4 border-b border-[#242724] md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-base font-semibold text-white">Files</h2>
+          <TotalChip n={offset + (rows?.length ?? 0)} />
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full md:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-500" />
+            <TableSearch
+              value={search}
+              onChange={(v) => {
+                setOffset(0);
+                setSearch(v);
+              }}
+              placeholder="Search file name"
+            />
+          </div>
+          <select
+            className={selectClass}
+            value={status}
+            onChange={(e) => {
+              setOffset(0);
+              setStatus(e.target.value);
+            }}
+            aria-label="Status filter"
+          >
+            <option value="">All Statuses</option>
+            {['PROMOTED', 'BLOCKED', 'IN_REVIEW', 'QUARANTINED', 'SCANNING', 'ERROR'].map((s) => (
+              <option key={s} value={s}>
+                {s.replace('_', ' ')}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
-      {rows === null ? (
-        <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>
-      ) : rows.length === 0 ? (
-        <p className="text-sm text-[var(--color-text-secondary)]">No files match.</p>
-      ) : (
-        <table className="w-full text-sm">
-          <thead className="text-left text-[var(--color-text-secondary)]">
-            <tr>
-              <th className="py-2">File</th>
-              <th>Status</th>
-              <th>Decision</th>
-              <th>Size</th>
-              <th>Uploaded</th>
+      <p className="mt-3 text-xs text-neutral-400">
+        Everything uploaded through this project&apos;s API keys, newest first.
+      </p>
+      <div className="overflow-x-auto">
+        <table className={tbl.table}>
+          <thead>
+            <tr className={tbl.headRow}>
+              <th className={tbl.th}>File</th>
+              <th className={tbl.th}>Status</th>
+              <th className={tbl.th}>Decision</th>
+              <th className={`${tbl.th} text-right`}>Size</th>
+              <th className={tbl.th}>Uploaded</th>
             </tr>
           </thead>
-          <tbody>
-            {rows.map((f) => (
-              <tr key={f.id} className="border-t border-[var(--color-border)]">
-                <td className="py-2">
-                  <Link className="text-[var(--color-accent)]" href={`/console/files/${f.id}`}>
-                    {f.filename}
-                  </Link>
+          <tbody className={tbl.body}>
+            {rows === null ? (
+              <tr>
+                <td colSpan={5} className={tbl.empty}>
+                  Loading…
                 </td>
-                <td>
-                  <Pill value={f.status} />
-                </td>
-                <td className="text-xs">
-                  {f.decision ? `${f.decision.result} · ${f.decision.reason}` : '—'}
-                </td>
-                <td>{formatBytes(f.sizeBytes)}</td>
-                <td>{when(f.uploadedAt)}</td>
               </tr>
-            ))}
+            ) : rows.length === 0 ? (
+              <tr>
+                <td colSpan={5} className={tbl.empty}>
+                  No files match.
+                </td>
+              </tr>
+            ) : (
+              rows.map((f) => (
+                <tr key={f.id} className={tbl.row}>
+                  <td className={tbl.td}>
+                    <Link
+                      className="font-medium text-[#d2f84b] hover:underline"
+                      href={`/console/files/${f.id}`}
+                    >
+                      {f.filename}
+                    </Link>
+                  </td>
+                  <td className={tbl.td}>
+                    <Pill value={f.status} />
+                  </td>
+                  <td className={`${tbl.td} font-mono text-neutral-300`}>
+                    {f.decision ? `${f.decision.result} · ${f.decision.reason}` : '—'}
+                  </td>
+                  <td className={`${tbl.td} text-right font-mono text-neutral-300`}>
+                    {formatBytes(f.sizeBytes)}
+                  </td>
+                  <td className={`${tbl.td} font-mono text-neutral-400`}>{when(f.uploadedAt)}</td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
-      )}
-      <div className="mt-3 flex gap-2">
-        <Btn disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 25))}>
-          Previous
-        </Btn>
-        <Btn disabled={!hasMore} onClick={() => setOffset(offset + 25)}>
-          Next
-        </Btn>
       </div>
-    </Panel>
+      <div className="mt-4 flex items-center justify-between text-xs">
+        <span className="text-neutral-400">
+          {rows && rows.length > 0
+            ? `Showing ${offset + 1}–${offset + rows.length}`
+            : 'Showing 0 files'}
+        </span>
+        <div className="flex gap-2">
+          <Btn disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 25))}>
+            Previous
+          </Btn>
+          <Btn disabled={!hasMore} onClick={() => setOffset(offset + 25)}>
+            Next
+          </Btn>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -473,29 +577,24 @@ function ProjectPage() {
   }, [reload]);
 
   if (error) return <Notice tone="error">{error}</Notice>;
-  if (!project) return <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>;
+  if (!project) return <LoadingBlock height={320} />;
   return (
     <div className="space-y-6">
-      <div>
-        <Link href="/console" className="text-sm text-[var(--color-text-secondary)]">
-          ← Overview
-        </Link>
-        <h1 className="mt-1 text-2xl font-semibold">{project.name}</h1>
-        <p className="text-xs text-[var(--color-text-secondary)]">Project ID {project.id}</p>
-      </div>
-      <div role="tablist" className="flex flex-wrap gap-1 border-b border-[var(--color-border)]">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={`px-4 py-2 text-sm ${tab === t ? 'border-b-2 border-[var(--color-accent)] text-[var(--color-text-primary)]' : 'text-[var(--color-text-secondary)]'}`}
+      <TwoToneHeader
+        primaryTitle="Project"
+        accentTitle={project.name}
+        subtitle={`Project ID ${project.id} · policy v${project.policy?.version ?? '—'} · your role: ${project.yourRole}`}
+        actions={
+          <Link
+            href="/console"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#242724] bg-[#141614] px-4 py-2 text-xs text-neutral-300 hover:text-white hover:border-[#383e38] transition-all"
           >
-            {t}
-          </button>
-        ))}
-      </div>
+            <ArrowLeft className="h-4 w-4" />
+            <span>Overview</span>
+          </Link>
+        }
+      />
+      <TabBar tabs={TABS} active={tab} onChange={setTab} />
       {tab === 'Quick start' && <QuickStart projectName={project.name} />}
       {tab === 'API keys' && <Keys project={project} />}
       {tab === 'Upload policy' && <Policy project={project} reload={reload} />}

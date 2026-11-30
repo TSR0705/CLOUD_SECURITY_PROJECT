@@ -1,0 +1,35 @@
+# Secure Upload Gateway - public entry point. Caddy obtains and renews the TLS certificate
+# (Let's Encrypt) for SUG_DOMAIN automatically and redirects HTTP to HTTPS.
+{$SUG_DOMAIN} {
+	encode zstd gzip
+
+	# Access log (JSON on stdout -> docker json-file logs, rotated). Also read by idle-stop.sh.
+	log {
+		output stdout
+		format json
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# API calls go straight to the API (uploads stream through; 25 MB beta file limit + headroom).
+	@api path /api/v1/* /healthz /readyz /docs /docs/*
+	handle @api {
+		request_body {
+			max_size 30MB
+		}
+		reverse_proxy api:3001
+	}
+
+	# Everything else is the Next.js app: landing page, consoles, and its own /api/auth routes.
+	handle {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy dashboard:3000
+	}
+}

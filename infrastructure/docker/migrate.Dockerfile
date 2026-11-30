@@ -12,7 +12,8 @@ WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@12.5.1 --activate
 
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
-RUN pnpm install --frozen-lockfile --filter .
+# node-pg-migrate and pg are root devDependencies; install them although NODE_ENV=production.
+RUN NODE_ENV=development pnpm install --frozen-lockfile --filter .
 
 COPY migrations/ ./migrations/
 COPY scripts/migrate.mjs ./scripts/migrate.mjs

@@ -1,0 +1,357 @@
+# ==============================================================================
+# Secure Upload Gateway (SUG) - single-VM developer-beta deployment
+#
+# One Linux VM (built for the Oracle Cloud Always Free Ampere A1 shape, works on any
+# amd64/arm64 host with Docker) runs the whole product:
+#
+#   caddy      - the only service with published ports (80/443); automatic HTTPS
+#   dashboard  - Next.js landing page, customer console (/console), operator and owner consoles
+#   api        - Fastify API (/api/v1/*, /healthz, /readyz)
+#   scanner    - file checks, ClamAV, YARA-X; on an internal network, read-only on quarantine
+#   promotion  - decision + promotion workers; the only writer to clean storage
+#   clamav     - clamd with freshclam signature updates
+#   postgres   - PostgreSQL 18, data on a named volume, never published
+#   minio      - S3-compatible storage with object versioning, never published
+#
+# Every value comes from infrastructure/deploy/.env and infrastructure/deploy/secrets/, both
+# generated on the VM by install.sh and never committed. There are no development defaults:
+# a missing value stops "docker compose up" instead of falling back to a known password.
+#
+# Usage (on the VM):  sudo ./install.sh        (first time)
+#                     sudo ./update.sh         (pull the branch, rebuild, migrate, restart)
+# ==============================================================================
+
+x-hardening: &hardening
+  read_only: true
+  user: '1000:1000'
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options: { max-size: '10m', max-file: '5' }
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    <<: *logging
+    environment:
+      POSTGRES_DB: sug
+      POSTGRES_USER: sug_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin_password
+    secrets: [db_admin_password]
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks: [data, scan]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U sug_admin -d sug']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  # Applies the migrations as sug_admin, then replaces the development passwords that migration
+  # 009 gives the service roles with the generated ones.
+  migrate:
+    build:
+      context: ../../
+      dockerfile: infrastructure/docker/migrate.Dockerfile
+    restart: 'no'
+    <<: *logging
+    depends_on:
+      postgres: { condition: service_healthy }
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - |
+        set -e
+        export DATABASE_URL="postgres://sug_admin:$$(cat /run/secrets/db_admin_password)@postgres:5432/sug"
+        node scripts/migrate.mjs up
+        node -e '
+          const fs = require("node:fs"); const pg = require("pg");
+          const c = new pg.Client({ connectionString: process.env.DATABASE_URL });
+          (async () => {
+            await c.connect();
+            for (const r of ["api", "scanner", "promoter"]) {
+              const pw = fs.readFileSync("/run/secrets/db_" + r + "_password", "utf8").trim();
+              await c.query("ALTER ROLE sug_" + r + " WITH PASSWORD " + c.escapeLiteral(pw));
+            }
+            for (const r of ["replicator", "auditor"]) {
+              await c.query("ALTER ROLE sug_" + r + " WITH NOLOGIN");
+            }
+            await c.end();
+            console.log("[migrate] service role passwords set; unused roles cannot log in");
+          })().catch((e) => { console.error(e.message); process.exit(1); });'
+    secrets: [db_admin_password, db_api_password, db_scanner_password, db_promoter_password]
+    networks: [data]
+
+  minio:
+    image: ${MINIO_IMAGE:?set MINIO_IMAGE in .env}
+    restart: unless-stopped
+    <<: *logging
+    command: ['server', '/data']
+    environment:
+      MINIO_ROOT_USER_FILE: /run/secrets/minio_root_user
+      MINIO_ROOT_PASSWORD_FILE: /run/secrets/minio_root_password
+      MINIO_BROWSER: 'off'
+    secrets: [minio_root_user, minio_root_password]
+    volumes:
+      - minio_data:/data
+    networks: [store, scan]
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fs http://localhost:9000/minio/health/live || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  # Creates the three versioned buckets and one access key per service with the same
+  # permissions as the AWS IAM roles in infrastructure/aws/iam.tf.
+  minio-init:
+    image: ${MINIO_MC_IMAGE:?set MINIO_MC_IMAGE in .env}
+    restart: 'no'
+    <<: *logging
+    depends_on:
+      minio: { condition: service_healthy }
+    entrypoint: ['/bin/sh', '/init/minio-init.sh']
+    volumes:
+      - ./minio-init.sh:/init/minio-init.sh:ro
+    secrets:
+      - minio_root_user
+      - minio_root_password
+      - s3_secret_api
+      - s3_secret_scanner
+      - s3_secret_promoter
+    environment:
+      S3_QUARANTINE_BUCKET: sug-quarantine
+      S3_CLEAN_BUCKET: sug-clean
+      S3_AUDIT_BUCKET: sug-audit
+    networks: [store]
+
+  clamav:
+    image: clamav/clamav:1.4.6
+    restart: unless-stopped
+    <<: *logging
+    environment:
+      CLAMD_CONF_StreamMaxLength: 55M
+      CLAMD_CONF_MaxFileSize: 55M
+      CLAMD_CONF_MaxScanSize: 200M
+      CLAMD_CONF_MaxRecursion: '10'
+      CLAMD_CONF_MaxFiles: '2000'
+      CLAMD_CONF_MaxScanTime: '60000'
+      CLAMD_CONF_AlertExceedsMax: 'yes'
+      CLAMD_CONF_AlertEncrypted: 'yes'
+      CLAMD_CONF_AlertEncryptedArchive: 'yes'
+      CLAMD_CONF_MaxThreads: '4'
+      CLAMD_CONF_ConcurrentDatabaseReload: 'no'
+    volumes:
+      - clamav_db:/var/lib/clamav
+    deploy:
+      resources:
+        limits: { memory: 3072M }
+    networks: [scan, data]
+    healthcheck:
+      test: ['CMD-SHELL', 'clamdcheck.sh']
+      interval: 15s
+      timeout: 10s
+      retries: 40
+      start_period: 120s
+
+  scanner:
+    build:
+      context: ../../
+      dockerfile: services/scanner/Dockerfile
+    restart: unless-stopped
+    <<: [*hardening, *logging]
+    tmpfs: ['/tmp:rw,noexec,nosuid,size=128M']
+    # The scanner reads its database password from SUG_DB_PASSWORD; it is taken from the
+    # mounted secret at start so it never appears in this file or in "docker inspect".
+    entrypoint:
+      [
+        '/bin/sh',
+        '-c',
+        'export SUG_DB_PASSWORD="$$(cat /run/secrets/db_password)"; exec node services/scanner/dist/index.js',
+      ]
+    networks: [scan]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      minio-init: { condition: service_completed_successfully }
+      clamav: { condition: service_healthy }
+    secrets:
+      - source: db_scanner_password
+        target: db_password
+      - source: s3_secret_scanner
+        target: aws_secret_access_key_scanner
+    environment:
+      NODE_ENV: production
+      SERVICE_NAME: sug-scanner
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: sug_scanner
+      POSTGRES_DB: sug
+      S3_ENDPOINT: http://minio:9000
+      AWS_REGION: us-east-1
+      S3_QUARANTINE_BUCKET: sug-quarantine
+      S3_CLEAN_BUCKET: sug-clean
+      S3_AUDIT_BUCKET: sug-audit
+      AWS_ACCESS_KEY_ID_SCANNER: sug-scanner
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: 3310
+      SCANNER_POLL_INTERVAL_MS: 1000
+    healthcheck:
+      test: ['CMD', 'curl', '-fs', 'http://127.0.0.1:3001/health']
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  promotion:
+    build:
+      context: ../../
+      dockerfile: services/promotion/Dockerfile
+    restart: unless-stopped
+    <<: [*hardening, *logging]
+    tmpfs: ['/tmp:rw,noexec,nosuid,size=64M']
+    # Same for the promoter, which reads PROMOTER_DB_PASSWORD.
+    entrypoint:
+      [
+        '/bin/sh',
+        '-c',
+        'export PROMOTER_DB_PASSWORD="$$(cat /run/secrets/db_password)"; exec node services/promotion/dist/main.js',
+      ]
+    networks: [data, store]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      minio-init: { condition: service_completed_successfully }
+    secrets:
+      - pepper
+      - kek
+      - jwt_private_key
+      - checkpoint_private_key
+      - source: db_promoter_password
+        target: db_password
+      - source: s3_secret_promoter
+        target: aws_secret_access_key_promoter
+    environment:
+      NODE_ENV: production
+      SERVICE_NAME: sug-promoter
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: sug
+      POSTGRES_USER: sug_promoter
+      PROMOTER_DB_USER: sug_promoter
+      S3_ENDPOINT: http://minio:9000
+      AWS_REGION: us-east-1
+      S3_QUARANTINE_BUCKET: sug-quarantine
+      S3_CLEAN_BUCKET: sug-clean
+      S3_AUDIT_BUCKET: sug-audit
+      AWS_ACCESS_KEY_ID_PROMOTER: sug-promoter
+      PIPELINE_POLL_INTERVAL_MS: 1000
+
+  api:
+    build:
+      context: ../../
+      dockerfile: services/api/Dockerfile
+    restart: unless-stopped
+    <<: [*hardening, *logging]
+    tmpfs: ['/tmp:rw,noexec,nosuid,size=64M']
+    networks: [edge, data, store]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      minio-init: { condition: service_completed_successfully }
+      clamav: { condition: service_healthy }
+    secrets:
+      - pepper
+      - kek
+      - jwt_private_key
+      - checkpoint_private_key
+      - source: db_api_password
+        target: db_password
+      - source: s3_secret_api
+        target: aws_secret_access_key_api
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3001
+      SERVICE_NAME: sug-api
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: sug
+      POSTGRES_USER: sug_api
+      S3_ENDPOINT: http://minio:9000
+      AWS_REGION: us-east-1
+      S3_QUARANTINE_BUCKET: sug-quarantine
+      S3_CLEAN_BUCKET: sug-clean
+      S3_AUDIT_BUCKET: sug-audit
+      AWS_ACCESS_KEY_ID_API: sug-api
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: 3310
+      SUG_COOKIE_SECURE: 'true'
+      TRUST_PROXY: 'true'
+      CORS_ORIGIN: https://${SUG_DOMAIN:?set SUG_DOMAIN in .env}
+
+  dashboard:
+    build:
+      context: ../../
+      dockerfile: apps/dashboard/Dockerfile
+    restart: unless-stopped
+    <<: [*hardening, *logging]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64M
+      - /app/apps/dashboard/.next/cache:rw,noexec,nosuid,size=64M
+    networks: [edge]
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      SUG_API_URL: http://api:3001
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    <<: *logging
+    depends_on:
+      dashboard: { condition: service_healthy }
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      SUG_DOMAIN: ${SUG_DOMAIN:?set SUG_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+
+networks:
+  edge: {}
+  data: {}
+  store: {}
+  # No route to the internet: the scanner only reaches PostgreSQL, MinIO and ClamAV.
+  scan: { internal: true }
+
+volumes:
+  postgres_data:
+  minio_data:
+  clamav_db:
+  caddy_data:
+  caddy_config:
+
+# Generated by install.sh into ./secrets (directory 0700, owned by root). Never committed.
+secrets:
+  db_admin_password: { file: ./secrets/db_admin_password }
+  db_api_password: { file: ./secrets/db_api_password }
+  db_scanner_password: { file: ./secrets/db_scanner_password }
+  db_promoter_password: { file: ./secrets/db_promoter_password }
+  minio_root_user: { file: ./secrets/minio_root_user }
+  minio_root_password: { file: ./secrets/minio_root_password }
+  s3_secret_api: { file: ./secrets/s3_secret_api }
+  s3_secret_scanner: { file: ./secrets/s3_secret_scanner }
+  s3_secret_promoter: { file: ./secrets/s3_secret_promoter }
+  pepper: { file: ./secrets/pepper }
+  kek: { file: ./secrets/kek }
+  jwt_private_key: { file: ./secrets/jwt_private_key.pem }
+  checkpoint_private_key: { file: ./secrets/checkpoint_private_key.pem }

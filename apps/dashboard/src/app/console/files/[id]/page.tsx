@@ -2,7 +2,11 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 import { formatBytes, useConsole, when } from '../../../../lib/console/context';
+import { TwoToneHeader } from '../../../../components/ui/two-tone-header';
+import { LoadingBlock } from '../../../../components/ui/state-panels';
+import { TotalChip, panel, tbl } from '../../../../components/ui/data-kit';
 import { Btn, Notice, Panel, Pill, RequireCustomer } from '../../../../components/console/ui';
 
 interface FileDetail {
@@ -54,6 +58,9 @@ const EXPLAIN: Record<string, string> = {
   SCANNING: 'Being scanned now.',
 };
 
+const row = 'flex flex-col gap-1 border-b border-[#1e221e] py-3 last:border-b-0';
+const dt = 'text-[11px] font-semibold uppercase tracking-wider text-neutral-400';
+
 function Detail() {
   const { api } = useConsole();
   const router = useRouter();
@@ -64,112 +71,187 @@ function Detail() {
     api<FileDetail>(`/files/${params.id}`).then(setF, (e: Error) => setError(e.message));
   }, [api, params.id]);
   if (error) return <Notice tone="error">{error}</Notice>;
-  if (!f) return <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>;
+  if (!f) return <LoadingBlock height={320} />;
   return (
     <div className="space-y-6">
-      <Btn variant="ghost" onClick={() => router.back()}>
-        ← Back
-      </Btn>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{f.filename}</h1>
-        <Pill value={f.status} />
-      </div>
+      <TwoToneHeader
+        primaryTitle="File"
+        accentTitle={f.filename}
+        subtitle={`Uploaded ${when(f.uploadedAt)} · ${formatBytes(f.sizeBytes)}${f.declaredMime ? ` · declared ${f.declaredMime}` : ''}`}
+        actions={
+          <>
+            <Pill value={f.status} />
+            <Btn onClick={() => router.back()}>
+              <ArrowLeft className="h-4 w-4" />
+              <span>Back</span>
+            </Btn>
+          </>
+        }
+      />
       <Notice
         tone={
           f.status === 'PROMOTED'
             ? 'success'
             : f.status === 'BLOCKED' || f.status === 'ERROR'
               ? 'error'
-              : 'info'
+              : f.status === 'IN_REVIEW'
+                ? 'warning'
+                : 'info'
         }
       >
         {EXPLAIN[f.status] ?? f.status}
       </Notice>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title="Security decision">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <Panel title="Security Decision">
           {f.decision ? (
-            <dl className="grid grid-cols-2 gap-2 text-sm">
-              <dt className="text-[var(--color-text-secondary)]">Result</dt>
-              <dd>
-                <Pill value={f.decision.result} />
-              </dd>
-              <dt className="text-[var(--color-text-secondary)]">Reason</dt>
-              <dd className="font-mono text-xs">{f.decision.reason}</dd>
-              <dt className="text-[var(--color-text-secondary)]">Severity</dt>
-              <dd>{f.decision.severity}</dd>
-              <dt className="text-[var(--color-text-secondary)]">Risk score</dt>
-              <dd>{f.decision.riskScore ?? '—'}</dd>
-              <dt className="text-[var(--color-text-secondary)]">Decided</dt>
-              <dd>{when(f.decision.decidedAt)}</dd>
+            <dl className="text-xs">
+              <div className={row}>
+                <dt className={dt}>Result</dt>
+                <dd>
+                  <Pill value={f.decision.result} />
+                </dd>
+              </div>
+              <div className={row}>
+                <dt className={dt}>Reason</dt>
+                <dd className="font-mono text-white">{f.decision.reason}</dd>
+              </div>
+              <div className={row}>
+                <dt className={dt}>Severity</dt>
+                <dd className="text-neutral-300">{f.decision.severity}</dd>
+              </div>
+              <div className={row}>
+                <dt className={dt}>Risk score</dt>
+                <dd className="font-mono text-neutral-300">{f.decision.riskScore ?? '—'}</dd>
+              </div>
+              <div className={row}>
+                <dt className={dt}>Decided</dt>
+                <dd className="font-mono text-neutral-400">{when(f.decision.decidedAt)}</dd>
+              </div>
             </dl>
           ) : (
-            <p className="text-sm text-[var(--color-text-secondary)]">No decision yet.</p>
+            <p className="py-8 text-center text-xs text-neutral-400">No decision yet.</p>
           )}
         </Panel>
         <Panel
-          title="Artifact identity"
+          title="Artifact Identity"
           description="The decision is bound to exactly these values."
         >
-          <dl className="space-y-1 text-sm">
-            <dt className="text-[var(--color-text-secondary)]">Size</dt>
-            <dd>{formatBytes(f.artifact.sizeBytes)}</dd>
-            <dt className="text-[var(--color-text-secondary)]">SHA-256</dt>
-            <dd className="break-all font-mono text-xs">{f.artifact.sha256 ?? '—'}</dd>
-            <dt className="text-[var(--color-text-secondary)]">Storage version</dt>
-            <dd className="break-all font-mono text-xs">{f.artifact.versionId ?? '—'}</dd>
-            <dt className="text-[var(--color-text-secondary)]">Uploaded</dt>
-            <dd>{when(f.uploadedAt)}</dd>
+          <dl className="text-xs">
+            <div className={row}>
+              <dt className={dt}>Size</dt>
+              <dd className="font-mono text-white">{formatBytes(f.artifact.sizeBytes)}</dd>
+            </div>
+            <div className={row}>
+              <dt className={dt}>SHA-256</dt>
+              <dd className="break-all font-mono text-neutral-300">{f.artifact.sha256 ?? '—'}</dd>
+            </div>
+            <div className={row}>
+              <dt className={dt}>Storage version</dt>
+              <dd className="break-all font-mono text-neutral-300">
+                {f.artifact.versionId ?? '—'}
+              </dd>
+            </div>
+            <div className={row}>
+              <dt className={dt}>Uploaded</dt>
+              <dd className="font-mono text-neutral-400">{when(f.uploadedAt)}</dd>
+            </div>
           </dl>
         </Panel>
       </div>
-      <Panel title={`Checks (${f.findings.length})`}>
-        {f.findings.length === 0 ? (
-          <p className="text-sm text-[var(--color-text-secondary)]">No findings recorded yet.</p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-[var(--color-text-secondary)]">
-              <tr>
-                <th className="py-2">Check</th>
-                <th>Engine</th>
-                <th>Outcome</th>
-                <th>Reason</th>
-                <th>Severity</th>
+
+      <div className={panel}>
+        <div className="flex items-center gap-2.5 pb-4 border-b border-[#242724]">
+          <h2 className="text-base font-semibold text-white">Checks</h2>
+          <TotalChip n={f.findings.length} />
+        </div>
+        <div className="overflow-x-auto">
+          <table className={tbl.table}>
+            <thead>
+              <tr className={tbl.headRow}>
+                <th className={tbl.th}>Check</th>
+                <th className={tbl.th}>Engine</th>
+                <th className={tbl.th}>Outcome</th>
+                <th className={tbl.th}>Reason</th>
+                <th className={tbl.th}>Severity</th>
               </tr>
             </thead>
-            <tbody>
-              {f.findings.map((x) => (
-                <tr key={x.check} className="border-t border-[var(--color-border)]">
-                  <td className="py-2 font-mono text-xs">{x.check}</td>
-                  <td>{x.engine}</td>
-                  <td>
-                    <Pill
-                      value={
-                        x.outcome === 'PASS' ? 'ALLOW' : x.outcome === 'FAIL' ? 'BLOCK' : x.outcome
-                      }
-                    />
+            <tbody className={tbl.body}>
+              {f.findings.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className={tbl.empty}>
+                    No findings recorded yet.
                   </td>
-                  <td className="font-mono text-xs">{x.reason ?? '—'}</td>
-                  <td>{x.severity}</td>
                 </tr>
-              ))}
+              ) : (
+                f.findings.map((x) => (
+                  <tr key={x.check} className={tbl.row}>
+                    <td className={`${tbl.td} font-mono text-neutral-200`}>{x.check}</td>
+                    <td className={`${tbl.td} text-neutral-300`}>{x.engine}</td>
+                    <td className={tbl.td}>
+                      <Pill
+                        value={
+                          x.outcome === 'PASS'
+                            ? 'ALLOW'
+                            : x.outcome === 'FAIL'
+                              ? 'BLOCK'
+                              : x.outcome
+                        }
+                      />
+                    </td>
+                    <td className={`${tbl.td} font-mono text-neutral-300`}>{x.reason ?? '—'}</td>
+                    <td className={`${tbl.td} text-neutral-400`}>{x.severity}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
-        )}
-      </Panel>
-      <Panel title="Trusted storage">
-        {f.storage.length === 0 ? (
-          <p className="text-sm text-[var(--color-text-secondary)]">Not in trusted storage.</p>
-        ) : (
-          <ul className="space-y-1 text-sm">
-            {f.storage.map((s) => (
-              <li key={`${s.zone}-${s.provider}`}>
-                {s.zone} · {s.provider.toUpperCase()} · {s.encryption ?? 'unencrypted'} ·{' '}
-                {formatBytes(s.sizeBytes)} · {when(s.storedAt)}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
+        </div>
+      </div>
+
+      <div className={panel}>
+        <div className="flex items-center gap-2.5 pb-4 border-b border-[#242724]">
+          <h2 className="text-base font-semibold text-white">Trusted Storage</h2>
+          <TotalChip n={f.storage.length} />
+        </div>
+        <div className="overflow-x-auto">
+          <table className={tbl.table}>
+            <thead>
+              <tr className={tbl.headRow}>
+                <th className={tbl.th}>Zone</th>
+                <th className={tbl.th}>Provider</th>
+                <th className={tbl.th}>Encryption</th>
+                <th className={`${tbl.th} text-right`}>Size</th>
+                <th className={tbl.th}>Stored</th>
+              </tr>
+            </thead>
+            <tbody className={tbl.body}>
+              {f.storage.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className={tbl.empty}>
+                    Not in trusted storage.
+                  </td>
+                </tr>
+              ) : (
+                f.storage.map((s) => (
+                  <tr key={`${s.zone}-${s.provider}`} className={tbl.row}>
+                    <td className={`${tbl.td} text-white`}>{s.zone}</td>
+                    <td className={`${tbl.td} font-mono text-neutral-300`}>
+                      {s.provider.toUpperCase()}
+                    </td>
+                    <td className={`${tbl.td} font-mono text-neutral-300`}>
+                      {s.encryption ?? 'unencrypted'}
+                    </td>
+                    <td className={`${tbl.td} text-right font-mono text-neutral-300`}>
+                      {formatBytes(s.sizeBytes)}
+                    </td>
+                    <td className={`${tbl.td} font-mono text-neutral-400`}>{when(s.storedAt)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }

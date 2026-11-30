@@ -3,8 +3,15 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { KeyRound, Lock, Mail } from 'lucide-react';
 import { useConsole } from '../../../lib/console/context';
-import { Btn, Field, Notice, inputClass } from '../../../components/console/ui';
+import {
+  AuthError,
+  AuthField,
+  AuthShell,
+  AuthSubmit,
+  authInput,
+} from '../../../components/layout/auth-shell';
 
 export default function ConsoleLoginPage() {
   const { login } = useConsole();
@@ -15,9 +22,23 @@ export default function ConsoleLoginPage() {
   const [busy, setBusy] = useState(false);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--color-bg)] px-4 text-[var(--color-text-primary)]">
+    <AuthShell
+      tagline="Developer Console"
+      icon={KeyRound}
+      title="Sign In"
+      subtitle="Manage your projects, upload policies and API keys."
+      footer={
+        <>
+          Platform operators sign in at{' '}
+          <Link href="/login" className="text-neutral-300 underline hover:text-white">
+            /login
+          </Link>
+          . Customer and operator accounts are separate.
+        </>
+      }
+    >
       <form
-        className="w-full max-w-sm space-y-4 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-6"
+        className="space-y-4"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
@@ -32,48 +53,39 @@ export default function ConsoleLoginPage() {
           }
         }}
       >
-        <h1 className="text-xl font-semibold">Sign in to SUG</h1>
-        <p className="text-sm text-[var(--color-text-secondary)]">
-          Developer console for your projects and API keys.
-        </p>
-        {error && <Notice tone="error">{error}</Notice>}
-        <Field label="E-mail">
+        {error && <AuthError>{error}</AuthError>}
+        <AuthField id="console-email" label="E-mail" icon={Mail}>
           <input
-            className={inputClass}
+            id="console-email"
+            className={authInput}
             type="email"
             autoComplete="email"
+            placeholder="you@company.com"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-        </Field>
-        <Field label="Password">
+        </AuthField>
+        <AuthField id="console-password" label="Password" icon={Lock}>
           <input
-            className={inputClass}
+            id="console-password"
+            className={authInput}
             type="password"
             autoComplete="current-password"
+            placeholder="••••••••••••"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-        </Field>
-        <Btn variant="accent" type="submit" className="w-full" disabled={busy}>
-          {busy ? 'Signing in…' : 'Sign in'}
-        </Btn>
-        <p className="text-sm text-[var(--color-text-secondary)]">
+        </AuthField>
+        <AuthSubmit busy={busy}>Sign In</AuthSubmit>
+        <p className="text-center text-xs text-neutral-400">
           New to SUG?{' '}
-          <Link className="text-[var(--color-accent)]" href="/console/signup">
+          <Link className="text-[#d2f84b] hover:underline" href="/console/signup">
             Create a free developer account
           </Link>
         </p>
-        <p className="text-xs text-[var(--color-text-tertiary)]">
-          Platform operators sign in at{' '}
-          <Link href="/login" className="underline">
-            /login
-          </Link>
-          .
-        </p>
       </form>
-    </main>
+    </AuthShell>
   );
 }
