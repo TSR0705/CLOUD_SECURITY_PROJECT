@@ -65,15 +65,19 @@ locations, is in [docs/security/SECURITY_CONTROLS_MATRIX.md](docs/security/SECUR
 
 ## Screenshots
 
-Captured from a local run of the real stack during the end-to-end customer journey test
-(30 Nov 2026, 20/20 steps passed; API keys masked). The developer console has since been restyled to
-match the operator dashboard; these images show the earlier console layout.
+Real screens from a local run of this code, signed in as each role (30 Nov 2026; S3 emulated with
+`moto`, ClamAV loaded with the EICAR test signature only). All 33 screens, with notes, are in
+[docs/screenshots](docs/screenshots/README.md).
 
-| Product page | Project quick start | Blocked file detail |
-| ------------ | ------------------- | ------------------- |
-| ![Landing page](docs/product/screenshots/01-landing.png) | ![Project quick start](docs/product/screenshots/03-project-quickstart.png) | ![Blocked file](docs/product/screenshots/07-file-detail-blocked.png) |
-
-More: [docs/product/END_TO_END_CUSTOMER_TEST.md](docs/product/END_TO_END_CUSTOMER_TEST.md).
+| Admin: overview | Admin: quarantine |
+| --------------- | ----------------- |
+| ![Admin overview](docs/screenshots/roles/admin-01-overview.png) | ![Quarantine](docs/screenshots/roles/admin-05-quarantine.png) |
+| **Admin: trusted storage** | **Admin: platform owner console** |
+| ![Trusted storage](docs/screenshots/roles/admin-06-storage.png) | ![Owner console](docs/screenshots/roles/admin-10-owner-console.png) |
+| **Analyst: threat detection** | **Auditor: system audit log** |
+| ![Analyst threat detection](docs/screenshots/roles/analyst-02-threats.png) | ![Auditor audit log](docs/screenshots/roles/auditor-02-audit.png) |
+| **Customer owner: developer console** | **Customer owner: project files and decisions** |
+| ![Developer console](docs/screenshots/roles/console-owner-01-overview.png) | ![Project files](docs/screenshots/roles/console-owner-03-project-files.png) |
 
 ## Quick start (local, no cloud account)
 

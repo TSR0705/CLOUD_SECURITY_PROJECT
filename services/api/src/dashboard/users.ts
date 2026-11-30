@@ -43,6 +43,13 @@ const ROLE_LABEL: Record<DbRole, string> = {
   analyst: 'Analyst',
   auditor: 'Auditor',
 };
+/**
+ * Customer accounts (role 'customer', migration 017) share the users table but belong to the developer
+ * console, not to the operator dashboard. Every staff User Management query excludes them, so they are
+ * neither listed, counted, edited nor deleted here.
+ */
+const STAFF_ONLY = `u.role <> 'customer'`;
+
 const ROLE_FROM_LABEL: Record<string, DbRole> = {
   admin: 'admin',
   analyst: 'analyst',
@@ -160,6 +167,7 @@ export async function usersRoutes(app: FastifyInstance, opts: Opts) {
         ? q.status
         : null;
     const where = `WHERE u.deleted_at IS NULL
+        AND ${STAFF_ONLY}
         AND ($1::text IS NULL OR u.email ILIKE $1 OR u.username ILIKE $1 OR u.display_name ILIKE $1)
         AND ($2::user_role IS NULL OR u.role = $2)
         AND ($3::text IS NULL OR ${STATUS_SQL} = $3)`;
@@ -199,7 +207,7 @@ export async function usersRoutes(app: FastifyInstance, opts: Opts) {
               count(*) FILTER (WHERE u.role = 'admin' AND u.created_at < now() - interval '30 days') AS admins_prev,
               count(*) FILTER (WHERE u.role = 'analyst') AS analysts,
               count(*) FILTER (WHERE u.role = 'auditor') AS auditors
-         FROM users u WHERE u.deleted_at IS NULL`,
+         FROM users u WHERE u.deleted_at IS NULL AND ${STAFF_ONLY}`,
     );
     const a = agg.rows[0]!;
     const n = (k: keyof typeof a) => Number(a[k]);
@@ -354,7 +362,7 @@ export async function usersRoutes(app: FastifyInstance, opts: Opts) {
     const b = (request.body ?? {}) as Record<string, unknown>;
     const cur = await db.query<UserRow>(
       `SELECT id, email, role, is_active, locked_until, failed_logins, created_at, last_login_at, display_name, username
-         FROM users WHERE id = $1 AND deleted_at IS NULL`,
+         FROM users u WHERE u.id = $1 AND u.deleted_at IS NULL AND ${STAFF_ONLY}`,
       [id],
     );
     const user = cur.rows[0];
@@ -465,6 +473,11 @@ export async function usersRoutes(app: FastifyInstance, opts: Opts) {
       return problem(request, reply, 400, 'Validation Error', 'Invalid user id');
     if (id === request.user!.id)
       return problem(request, reply, 400, 'Validation Error', 'You cannot delete your own account');
+    const staff = await db.query(
+      `SELECT 1 FROM users u WHERE u.id = $1 AND u.deleted_at IS NULL AND ${STAFF_ONLY}`,
+      [id],
+    );
+    if (staff.rowCount === 0) return problem(request, reply, 404, 'Not Found', 'User not found');
     try {
       await db.query(`SELECT dashboard_user_delete($1, $2)`, [request.user!.id, id]);
     } catch (err) {

@@ -21,7 +21,8 @@ export type CheckId =
   | 'scanner.polyglot'
   | 'scanner.magic'
   | 'scanner.ooxml.container'
-  | 'scanner.archive.entries';
+  | 'scanner.archive.entries'
+  | 'scanner.ooxml.entries';
 
 export type CanonicalReasonCode =
   // Universal

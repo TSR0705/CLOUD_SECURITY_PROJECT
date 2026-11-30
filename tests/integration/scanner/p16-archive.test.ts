@@ -860,6 +860,16 @@ describe('Phase P16: Safe ZIP & OOXML Container Inspection Integration', () => {
     expect(rows.rows).toEqual([
       { check_id: 'scanner.ooxml.container', outcome: 'PASS', reason_code: 'CLEAN' },
     ]);
+    // Every container finding for the document must use a scanner.ooxml.* ID; a scanner.archive.*
+    // ID would make the no-archive rule (R3, ARCHIVE_FORBIDDEN) block a clean Word file (M-11).
+    const all = await adminPool.query<{ check_id: string; outcome: string }>(
+      `SELECT check_id, outcome FROM scan_results
+        WHERE scan_job_id = $1 AND (check_id LIKE 'scanner.archive%' OR check_id LIKE 'scanner.ooxml.%')
+        ORDER BY check_id`,
+      [fixture.jobId],
+    );
+    expect(all.rows.filter((r) => r.check_id.startsWith('scanner.archive'))).toEqual([]);
+    expect(all.rows).toContainEqual({ check_id: 'scanner.ooxml.entries', outcome: 'PASS' });
   });
 
   it('passes clean OOXML container structurally without P17 macro checks (PASS, CLEAN)', async () => {

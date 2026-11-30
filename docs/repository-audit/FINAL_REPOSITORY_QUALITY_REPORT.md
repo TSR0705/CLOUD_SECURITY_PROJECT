@@ -1,11 +1,11 @@
 # Final repository quality report
 
-| Item        | Value                                                                                                                                      |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Date        | 2026-11-30                                                                                                                                 |
-| Base commit | `cf14904` (current `main` and `frontend` on GitHub)                                                                                        |
-| Change set  | 83 paths against `cf14904`: 38 added, 8 edited, 8 made executable, 19 renamed, 10 removed (`.gitkeep` only); 1,934 lines added, 88 removed |
-| State       | **Not committed, not pushed.** Waiting for the owners' review                                                                              |
+| Item        | Value                                                                                                                                                                   |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date        | 2026-11-30                                                                                                                                                              |
+| Base commit | `cf14904` (current `main` and `frontend` on GitHub)                                                                                                                     |
+| Change set  | 117 paths against `cf14904`: 72 added (incl. 33 screenshots), 8 edited, 8 made executable, 19 renamed, 10 removed (`.gitkeep` only); 2,027 text lines added, 88 removed |
+| State       | **Not committed, not pushed.** Waiting for the owners' review                                                                                                           |
 
 ## Verdict
 
@@ -18,26 +18,31 @@ run in the preparation environment and two decisions belong to the owners:
    happened.
 3. Licence (H-02) and the account ID in history (H-01) need a decision.
 
-No check that ran failed.
+Integration failures seen in the partial environment, none caused by this change: seven in
+`p14-clamav.test.ts` (they expect the official ClamAV 1.4.6 container, its signature names and
+`docker kill`), and one in `p20-promotion.test.ts` that only fails when `SECRETS_DIR` points at real
+secrets (12/12 pass without it).
 
 ## Quality gate
 
-| Check                                             | Result                                                         | How it was checked                                                                                                                                                                                       |
-| ------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Secrets in the new and changed files              | PASS                                                           | Pattern scan (AWS keys, private keys, `sug_` API keys, the account ID, personal e-mail fragments) over every new or modified file; the only hit is the AWS documentation example key quoted in the audit |
-| Account ID removed from the current tree          | PASS                                                           | `git grep` for the account ID finds no tracked file in the working tree                                                                                                                                  |
-| Formatting                                        | PASS                                                           | `corepack pnpm format:check`                                                                                                                                                                             |
-| Lint                                              | PASS                                                           | `corepack pnpm lint`                                                                                                                                                                                     |
-| Type check                                        | PASS                                                           | `corepack pnpm typecheck`                                                                                                                                                                                |
-| Unit tests                                        | PASS, 854/854                                                  | `npx vitest run tests/unit apps packages services` after `pnpm build`, Node 22.23.4, 2026-11-30T16:44Z                                                                                                   |
-| Dashboard production build                        | PASS (earlier today, before the docs-only changes)             | `next build`                                                                                                                                                                                             |
-| Dependency audit                                  | PASS, 0 known vulnerabilities                                  | `pnpm audit --prod`                                                                                                                                                                                      |
-| Relative links in new and changed Markdown        | PASS, 0 broken                                                 | script over 34 files                                                                                                                                                                                     |
-| Mermaid diagrams                                  | PASS, 5/5 render                                               | `mmdc`                                                                                                                                                                                                   |
-| YAML (workflows, templates, Dependabot, CITATION) | PASS                                                           | parsed with PyYAML                                                                                                                                                                                       |
-| `scripts/preflight.mjs`                           | PASS (exit 0; Node 22 and missing Docker reported as warnings) | executed                                                                                                                                                                                                 |
-| Integration, security, end-to-end tests           | **NOT RUN**                                                    | need Docker images not available here                                                                                                                                                                    |
-| CodeQL, Dependabot                                | **NOT RUN**                                                    | run on GitHub only                                                                                                                                                                                       |
+| Check                                                                     | Result                                                                                     | How it was checked                                                                                                                                                                                       |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Secrets in the new and changed files                                      | PASS                                                                                       | Pattern scan (AWS keys, private keys, `sug_` API keys, the account ID, personal e-mail fragments) over every new or modified file; the only hit is the AWS documentation example key quoted in the audit |
+| Account ID removed from the current tree                                  | PASS                                                                                       | `git grep` for the account ID finds no tracked file in the working tree                                                                                                                                  |
+| Formatting                                                                | PASS                                                                                       | `corepack pnpm format:check`                                                                                                                                                                             |
+| Lint                                                                      | PASS                                                                                       | `corepack pnpm lint`                                                                                                                                                                                     |
+| Type check                                                                | PASS                                                                                       | `corepack pnpm typecheck`                                                                                                                                                                                |
+| Unit tests                                                                | PASS, 855/855                                                                              | `npx vitest run tests/unit apps packages services` after `pnpm build`, Node 22.23.4 (includes the new M-11 decision test)                                                                                |
+| Dashboard production build                                                | PASS (earlier today, before the docs-only changes)                                         | `next build`                                                                                                                                                                                             |
+| Dependency audit                                                          | PASS, 0 known vulnerabilities                                                              | `pnpm audit --prod`                                                                                                                                                                                      |
+| Relative links in new and changed Markdown                                | PASS, 0 broken                                                                             | script over 34 files                                                                                                                                                                                     |
+| Mermaid diagrams                                                          | PASS, 5/5 render                                                                           | `mmdc`                                                                                                                                                                                                   |
+| YAML (workflows, templates, Dependabot, CITATION)                         | PASS                                                                                       | parsed with PyYAML                                                                                                                                                                                       |
+| `scripts/preflight.mjs`                                                   | PASS (exit 0; Node 22 and missing Docker reported as warnings)                             | executed                                                                                                                                                                                                 |
+| Integration tests (api, scanner, decision, promotion)                     | 185/193 passed in a partial local environment; the 8 failures are environmental, see below | PostgreSQL 16 with a `uuidv7()` shim, `moto` S3, local `clamd` 1.5.4 with the EICAR signature only                                                                                                       |
+| New regression tests for M-11 and M-12                                    | PASS, and FAIL on the old code                                                             | `p16-archive.test.ts`, `p31-dashboard.test.ts`, run with the fix and with the fix reverted                                                                                                               |
+| Security, end-to-end and GCS suites; full integration run on the CI stack | **NOT RUN**                                                                                | need the Docker images (PostgreSQL 18, LocalStack, ClamAV 1.4.6, fake-gcs-server)                                                                                                                        |
+| CodeQL, Dependabot                                                        | **NOT RUN**                                                                                | run on GitHub only                                                                                                                                                                                       |
 
 ## Accuracy review
 
@@ -60,11 +65,13 @@ malware detection, a repository-wide coverage figure, users, stars or certificat
 
 ## Screenshots
 
-The README uses only screenshots captured from the real stack during the end-to-end customer test
-(`docs/product/screenshots`, 30 Nov 2026). The preview images made earlier today of the restyled
-console used **mocked API responses**, so they were deliberately **not** added. New screenshots of the
-restyled console should be captured from a real running instance (local stack or the live beta) with
-API keys masked.
+`docs/screenshots/` holds 33 screenshots, one set per role (admin, analyst, auditor; customer owner,
+developer, viewer), captured on 30 Nov 2026 from this code running locally with real data produced by
+the pipeline. Storage was the `moto` S3 emulator and ClamAV had only the EICAR test signature; the
+gallery page says so. The earlier console preview images, which used mocked API responses, were **not**
+added. An earlier capture exposed two defects, M-11 (Documents preset blocked DOCX/XLSX) and M-12
+(customer accounts in the staff user list). Both are fixed with tests, and the screenshots were
+re-captured from a fresh run with the fixed code.
 
 ## Open follow-ups (recommended, not done)
 

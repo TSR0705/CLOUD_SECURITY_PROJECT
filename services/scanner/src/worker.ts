@@ -926,6 +926,11 @@ export class ScannerWorker {
         origName.endsWith('.docx') || origName.endsWith('.xlsx') || origName.endsWith('.pptx');
 
       let archiveResult: ArchiveInspectionResult | undefined;
+      // True when an Office document (.docx/.xlsx/.pptx) is inspected as a document container under a
+      // policy that forbids generic archives. Its container findings are then recorded under
+      // scanner.ooxml.* check IDs so the decision engine's "archives not allowed" rule (R3,
+      // ARCHIVE_FORBIDDEN) applies to real archives and not to every Word or Excel file.
+      let ooxmlAsDocument = false;
 
       // 9. If archive inspection is enabled, check if artifact is a ZIP or OOXML container
       if (this.enableArchive) {
@@ -960,7 +965,7 @@ export class ScannerWorker {
           // entries) — but against the engine's default container budget, not the
           // "archives disabled" placeholder limits (e.g. maxEntries: 1), which every real
           // Office document would exceed. Generic .zip files keep the policy decision as is.
-          const ooxmlAsDocument = isOoxml && !policyArchiveAllowed;
+          ooxmlAsDocument = isOoxml && !policyArchiveAllowed;
           const archiveAllowed = ooxmlAsDocument ? true : policyArchiveAllowed;
 
           const budget = {
@@ -1121,7 +1126,10 @@ export class ScannerWorker {
         await this.recordFinding({
           jobId: job.id,
           fileVersionId: job.fileVersionId,
-          checkId: 'scanner.archive.entries',
+          // Same rule as the container finding above: for an Office document admitted as a document,
+          // record the entry check as an OOXML check, otherwise a clean .docx would be blocked as a
+          // forbidden archive. A FAIL here still blocks (R3, HIGH severity) under either ID.
+          checkId: ooxmlAsDocument ? 'scanner.ooxml.entries' : 'scanner.archive.entries',
           engine: 'sug.archive.entries',
           engineVersion: '1.0.0',
           outcome: found ? 'FAIL' : 'PASS',

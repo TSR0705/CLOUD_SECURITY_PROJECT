@@ -259,7 +259,9 @@ export async function threatsRoutes(app: FastifyInstance, opts: Opts) {
             chip('YARA-X', by('scanner.yara')),
             chip(
               'Archive',
-              by('scanner.archive.entries') === 'FAIL' ? 'FAIL' : by('scanner.archive'),
+              by('scanner.archive.entries') === 'FAIL' || by('scanner.ooxml.entries') === 'FAIL'
+                ? 'FAIL'
+                : by('scanner.archive'),
             ),
           ],
           overallFinding: scanning ? 'Scanning…' : describeFinding(f, r.decision, r.primary_reason),

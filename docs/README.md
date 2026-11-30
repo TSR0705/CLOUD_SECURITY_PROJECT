@@ -7,6 +7,7 @@
 | Integrate an application | [api/DEVELOPER_QUICKSTART.md](api/DEVELOPER_QUICKSTART.md), [api/API_REFERENCE.md](api/API_REFERENCE.md), [api/SDK_INTEGRATION.md](api/SDK_INTEGRATION.md) |
 | Security design | [security/](security/README.md), [threat-model.md](threat-model.md), [attack-taxonomy.md](attack-taxonomy.md) |
 | Proof | [evidence/README.md](evidence/README.md), [release/](release) |
+| See it | [screenshots/README.md](screenshots/README.md) (every dashboard and console role) |
 | Run it locally | [development.md](development.md) |
 | Deploy it | [deployment/README.md](deployment/README.md) |
 | Repository health | [repository-audit/](repository-audit) |

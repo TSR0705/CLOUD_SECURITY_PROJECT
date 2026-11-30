@@ -38,6 +38,7 @@ fake-gcs-server bucket directory used by tests and scripts.
 `docs/api/*` (4), `docs/evidence/README.md`, `docs/evidence/test-results/unit-2026-11-30-sandbox.txt`,
 `docs/evidence/limitations/KNOWN_LIMITATIONS.md`, `docs/README.md`, `docs/deployment/README.md`,
 `docs/design/README.md`, `docs/academic/README.md`, `docs/launch/POSITIONING.md`,
+`docs/screenshots/README.md` and 33 role screenshots in `docs/screenshots/roles/`,
 `scripts/preflight.mjs`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`, `GOVERNANCE.md`, `CITATION.cff`,
 `.github/dependabot.yml`, `.github/workflows/codeql.yml`, `.github/ISSUE_TEMPLATE/*` (3),
 `.github/pull_request_template.md`.

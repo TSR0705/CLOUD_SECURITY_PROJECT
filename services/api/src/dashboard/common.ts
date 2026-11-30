@@ -282,6 +282,7 @@ export function describeFinding(
       return rule ? `YARA: ${rule}` : 'YARA Match';
     }
     if (top.check_id === 'scanner.archive.entries') return 'Executable inside archive';
+    if (top.check_id === 'scanner.ooxml.entries') return 'Executable inside document';
     const label = REASON_LABELS[top.reason_code ?? ''];
     if (label) return label;
     if (top.check_id === 'scanner.archive') return 'Suspicious Archive';

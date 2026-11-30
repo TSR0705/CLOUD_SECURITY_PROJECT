@@ -7,7 +7,7 @@ From zero to a scanned, stored file. The commands are the same calls the live sm
 
 1. Sign up in the developer console (`/console/signup` on your deployment, or `http://localhost:3000/console/signup`
    locally). This creates your account and organisation.
-2. Create a project and choose a policy preset (`documents` allows PDF, text, CSV and Office files).
+2. Create a project and choose a policy preset (`documents` allows PDF, text, CSV, DOCX and XLSX).
 3. Create an API key with scopes `upload` and `read`. It is shown **once**; store it in your secret
    manager, not in source code.
 

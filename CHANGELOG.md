@@ -16,6 +16,9 @@ All notable changes to this project are documented here. The format follows
   `docs/evidence/README.md` (evidence index) and `docs/evidence/limitations/KNOWN_LIMITATIONS.md`,
   `docs/repository-audit/` (publication audit, cleanup log, quality report).
 - **Developer tooling:** `scripts/preflight.mjs` (read-only environment check).
+- **Screenshots by role** (`docs/screenshots/`): 33 screens of the operator dashboard (admin, analyst,
+  auditor) and the developer console (owner, developer, viewer), captured from a local run of the real
+  code.
 - **Community files:** `CODE_OF_CONDUCT.md`, `SUPPORT.md`, `GOVERNANCE.md`, `CITATION.cff`, issue and
   pull-request templates.
 - **CI:** CodeQL workflow and Dependabot configuration (npm, GitHub Actions, scanner Dockerfile).
@@ -56,6 +59,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Office documents under a policy that forbids archives (the `documents` preset) were always BLOCKED
+  with `ARCHIVE_FORBIDDEN`: the scanner recorded their executable-entry check as
+  `scanner.archive.entries`. It is now `scanner.ooxml.entries` for documents admitted as documents; an
+  executable inside the document still blocks. New unit and integration tests.
+- Developer-console customer accounts appeared in the operator dashboard's User Management (as
+  "Auditor / Pending") and could be edited or deleted there. Staff user queries now exclude them.
 - `scripts/git-publish.ps1` no longer contains the AWS account ID and personal e-mail fragments; they
   are read from a git-ignored local deny-list. (They remain in earlier commits; history was not
   rewritten.)

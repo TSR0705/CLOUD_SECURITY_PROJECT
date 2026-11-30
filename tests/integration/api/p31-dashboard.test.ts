@@ -229,6 +229,69 @@ describe('Integration — Track 5 dashboard API (P31–P34) as sug_api', () => {
     ]);
   });
 
+  it('keeps developer-console customer accounts out of staff user administration', async () => {
+    const tag = crypto.randomUUID().slice(0, 8);
+    const email = `customer.${tag}@p31.test`;
+    const reg = await app.inject({
+      method: 'POST',
+      url: '/api/v1/console/register',
+      payload: {
+        email,
+        password: ['Customer', 'Pass', '2026x'].join('-'),
+        displayName: 'Customer P31',
+        organizationName: `Org ${tag}`,
+      },
+    });
+    expect(reg.statusCode).toBe(201);
+    const row = await adminPool.query<{ id: string; role: string }>(
+      `SELECT id, role FROM users WHERE email = $1`,
+      [email],
+    );
+    expect(row.rows[0]!.role).toBe('customer');
+    const customerId = row.rows[0]!.id;
+
+    const list = await app.inject({
+      method: 'GET',
+      url: `/api/v1/users?search=${encodeURIComponent(email)}`,
+      headers: auth(adminJwt),
+    });
+    expect(list.statusCode).toBe(200);
+    expect(list.json().total).toBe(0);
+    expect(list.json().users).toEqual([]);
+
+    const all = await app.inject({
+      method: 'GET',
+      url: '/api/v1/users?pageSize=100',
+      headers: auth(adminJwt),
+    });
+    const staffCount = await adminPool.query<{ n: string }>(
+      `SELECT count(*) AS n FROM users WHERE deleted_at IS NULL AND role <> 'customer'`,
+    );
+    expect(all.json().total).toBe(Number(staffCount.rows[0]!.n));
+    expect(all.json().metrics.totalUsers).toBe(Number(staffCount.rows[0]!.n));
+
+    const edit = await app.inject({
+      method: 'PUT',
+      url: `/api/v1/users/${customerId}`,
+      headers: auth(adminJwt),
+      payload: { role: 'Admin' },
+    });
+    expect(edit.statusCode).toBe(404);
+
+    const del = await app.inject({
+      method: 'DELETE',
+      url: `/api/v1/users/${customerId}`,
+      headers: auth(adminJwt),
+    });
+    expect(del.statusCode).toBe(404);
+
+    const after = await adminPool.query<{ role: string; deleted_at: Date | null }>(
+      `SELECT role, deleted_at FROM users WHERE id = $1`,
+      [customerId],
+    );
+    expect(after.rows[0]).toEqual({ role: 'customer', deleted_at: null });
+  });
+
   it('refuses the same change when the DB role is used directly (no write grants)', async () => {
     await expect(
       apiPool.query(`UPDATE users SET role = 'admin' WHERE id = $1`, [auditorId]),

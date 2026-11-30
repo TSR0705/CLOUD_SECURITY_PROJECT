@@ -1575,6 +1575,45 @@ describe('Deterministic Decision Engine — Rules R1–R7 & Precedence (Phase P1
       expect(res.policyResult).toBe('FAIL');
     });
 
+    it('allows a clean Office document under a no-archive policy when its container checks use scanner.ooxml.* IDs (M-11)', () => {
+      const noArchivePolicy: DecisionPolicyInput = { ...defaultPolicy, archiveAllowed: false };
+      const ooxml = (checkId: string, outcome: FindingInput['outcome'] = 'PASS'): FindingInput => ({
+        checkId,
+        engine: 'sug.ooxml',
+        outcome,
+        reasonCode: outcome === 'PASS' ? 'CLEAN' : 'EMBEDDED_EXECUTABLE_DETECTED',
+        severity: outcome === 'PASS' ? 'INFO' : 'HIGH',
+        confidence: 'HIGH',
+        scannedStorageVersionId: 'v-1001',
+        scannedSha256: dummySha,
+        scannedSizeBytes: 1024,
+      });
+      // What the scanner records for a clean .docx admitted as a document (container + entry names).
+      const docx = [ooxml('scanner.ooxml.container'), ooxml('scanner.ooxml.entries')];
+      const allowed = decide(noArchivePolicy, validIdentity, [...cleanFindings, ...docx]);
+      expect(allowed.decision).toBe('ALLOW');
+      expect(allowed.rule).toBe('R7');
+
+      // Before the fix the entry check was recorded as scanner.archive.entries, which the
+      // no-archive rule treats as an archive: a clean Word file was blocked.
+      const legacy = decide(noArchivePolicy, validIdentity, [
+        ...cleanFindings,
+        ooxml('scanner.ooxml.container'),
+        ooxml('scanner.archive.entries'),
+      ]);
+      expect(legacy.decision).toBe('BLOCK');
+      expect(legacy.primaryReason).toBe('ARCHIVE_FORBIDDEN');
+
+      // An executable inside the document still blocks under the new ID.
+      const bad = decide(noArchivePolicy, validIdentity, [
+        ...cleanFindings,
+        ooxml('scanner.ooxml.container'),
+        ooxml('scanner.ooxml.entries', 'FAIL'),
+      ]);
+      expect(bad.decision).toBe('BLOCK');
+      expect(bad.rule).toBe('R3');
+    });
+
     it('allows benign non-archive file when policy.archiveAllowed is false', () => {
       const noArchivePolicy: DecisionPolicyInput = {
         ...defaultPolicy,
