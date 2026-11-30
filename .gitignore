@@ -71,3 +71,6 @@ demo-attack-kit/
 demo-attack-kit.zip
 **/demo-attack-kit.zip
 docs/track4/gcp-preflight.txt
+
+# Local deny-list for scripts/git-publish.ps1 (account IDs, personal e-mail fragments)
+scripts/.publish-denylist.local

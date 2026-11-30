@@ -1,7 +1,10 @@
 # Deployment architecture — developer beta on one free VM
 
-Status: **prepared, not yet deployed**. The live URL and test results go in
-[FINAL_DEPLOYMENT_REPORT.md](FINAL_DEPLOYMENT_REPORT.md) once the deployment has run.
+Status: **deployed on 30 Nov 2026 on Azure for Students** (one `Standard_B2als_v2` VM) with the
+dashboard on Vercel. What was actually built, and how, is in [AZURE_DEPLOYMENT.md](AZURE_DEPLOYMENT.md);
+the live test results are in [LIVE_SMOKE_TEST.md](LIVE_SMOKE_TEST.md). This page describes the kit in
+`infrastructure/deploy`, which was first written for Oracle Cloud Always Free and runs on any Ubuntu VM.
+On Azure the hostname is an Azure DNS label instead of `<ip>.sslip.io`.
 
 ## Why one VM
 

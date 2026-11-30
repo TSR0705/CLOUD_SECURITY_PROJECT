@@ -1,111 +1,171 @@
 # Secure Upload Gateway (SUG)
 
-A quarantine-first security gateway for file uploads. Applications send uploads to SUG instead of
-straight to storage. SUG streams each file into a quarantine bucket, scans it, makes a deterministic
-decision bound to the exact stored artifact, and promotes only approved files, encrypted, into
-trusted storage. Every step is recorded in a tamper-evident audit log.
+**Quarantine-first file upload security: every upload is scanned, decided and re-verified before it
+reaches trusted storage.**
 
-> **Status: release candidate (proposed `1.0.0-rc.1`), self-hosted, single organisation.**
-> AWS S3 is the verified primary storage. The Google Cloud replica is implemented and tested against
-> the `fake-gcs-server` emulator; it has **not** been verified on real Google Cloud, because the
-> project's billing account is closed. See [Known limitations](#known-limitations).
+[![CI](https://github.com/TSR0705/CLOUD_SECURITY_PROJECT/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/TSR0705/CLOUD_SECURITY_PROJECT/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/TSR0705/CLOUD_SECURITY_PROJECT/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/TSR0705/CLOUD_SECURITY_PROJECT/actions/workflows/codeql.yml)
+
+Applications send uploads to SUG instead of writing straight to a bucket. SUG streams each file into
+quarantine, inspects it with ClamAV, YARA-X and format-aware checks, makes a deterministic fail-closed
+decision bound to the exact stored version, and only then re-reads, re-hashes and encrypts the file into
+clean storage. Every step is written to a hash-chained audit log.
+
+> **Status: release candidate (proposed `1.0.0-rc.1`, not yet tagged), student project (SRM IST, 21CSE736P).**
+> Verified: AWS S3 primary storage (real IAM roles, 18 Nov 2026) and a single-VM developer beta on Azure
+> with the dashboard on Vercel (30 Nov 2026). Google Cloud replication is tested **only against the
+> `fake-gcs-server` emulator**. The key encryption key is a local secret; **there is no KMS integration**.
+> Read [Known limitations](#known-limitations) before relying on it.
+
+## Why
+
+Accepting user uploads is a common way into a system: malware, files that lie about their type,
+archive bombs, and files swapped after they were checked. Many applications check a file in memory
+and then store whatever arrives. SUG separates **receiving** a file from **trusting** it, and refuses to
+trust anything it could not fully check.
 
 ## How a file moves through SUG
 
+```mermaid
+flowchart LR
+  A[Client app<br/>API key] -->|upload session + token| API
+  API -->|stream, SHA-256, VersionId| Q[(Quarantine)]
+  Q --> S[Scanner<br/>ClamAV · YARA-X · format · archive]
+  S --> D{Decision<br/>R1–R7, fail-closed}
+  D -->|ALLOW| P[Promoter<br/>re-read exact version<br/>re-hash · AES-256-GCM]
+  D -->|BLOCK / QUARANTINE / ERROR| X[Stays in quarantine]
+  P --> C[(Clean storage<br/>ciphertext only)]
+  API -.->|every step| L[(Hash-chained audit log)]
 ```
-client ──► API: upload session (policy pre-check: size, type, name)
-       ──► API: streaming upload ──► S3 QUARANTINE (versioned; server SHA-256 + VersionId)
-scanner ──► exact version: magic bytes, format checks, archive limits, ClamAV, YARA-X
-decision ──► deterministic rules R1–R7, fail-closed, bound to (bucket, key, version, SHA-256, size)
-promoter ──► re-reads that exact version, re-hashes, AES-256-GCM envelope (SUG1) ──► S3 CLEAN
-replicator ──► same ciphertext, exact version ──► GCS REPLICA (write-once, Workload Identity Federation)
-audit ──► hash-chained events + Ed25519-signed checkpoints (S3 audit bucket)
-```
 
-Security properties the code and tests enforce:
+More detail, including the trust zones, the R1–R7 rule order and the encryption envelope:
+[docs/architecture/SYSTEM_ARCHITECTURE.md](docs/architecture/SYSTEM_ARCHITECTURE.md).
 
-- **Fail-closed decisions.** A scanner error or timeout, an unknown file type, disagreeing detectors, a
-  missing object version or a hash mismatch is never `ALLOW`.
-- **Exact-artifact promotion (TOCTOU defence).** The promoter re-downloads the bound version and
-  re-checks SHA-256 and size before encrypting. Any difference blocks promotion.
-- **Privilege separation.** Six PostgreSQL roles and per-service AWS roles. Only the promoter can write
-  clean objects; only the replicator can record replicas, and its Google identity can create objects
-  but not read, overwrite or delete them.
-- **Ciphertext-only replicas.** The KEK never leaves the primary environment.
+## Security properties
 
-## Repository layout
+Each property below is implemented and has tests or recorded evidence. The full list, with code
+locations, is in [docs/security/SECURITY_CONTROLS_MATRIX.md](docs/security/SECURITY_CONTROLS_MATRIX.md).
 
-| Path                                                       | What it is                                                               |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `services/api`                                             | Fastify API: upload sessions, streaming upload, files, decisions, audit  |
-| `services/scanner`                                         | Scan worker (ClamAV, YARA-X, archive and format checks)                  |
-| `services/promotion`                                       | Decision worker and exact-artifact promotion worker                      |
-| `services/replication`                                     | S3 → GCS replication worker and real-cloud verification tools            |
-| `packages/*`                                               | storage (S3, GCS), crypto, decision/policy/security engines, audit, SDK  |
-| `apps/dashboard`                                           | Next.js operator dashboard                                               |
-| `migrations/`                                              | PostgreSQL schema, roles, row-level security                             |
-| `infrastructure/{docker,aws,gcp}`                          | Docker Compose (local emulators), Terraform for AWS and GCP              |
-| `docs/adr`, `docs/threat-model.md`, `docs/audit`           | Architecture decisions, threat model, audit and roadmap                  |
+| Property | What it means | Evidence |
+| -------- | ------------- | -------- |
+| Fail-closed decisions | A scanner error or timeout, a missing required check, an undetermined type or a hash mismatch never yields ALLOW | 100 % branch coverage of the decision engine; 10,000-case property test ([p18](docs/evidence/p18)) |
+| Exact-artifact promotion | The promoter re-downloads the bound storage version and re-checks SHA-256 and size; a difference blocks promotion | [p20](docs/evidence/p20) TOCTOU tests |
+| Privilege separation | Six database roles; the scanner cannot write storage and never gets the KEK; only the promoter writes clean storage | 19/19 IAM checks on real AWS ([track4](docs/track4/p25-verify.txt)) |
+| Encryption at rest | Per-file AES-256-GCM key, wrapped with the KEK; ciphertext bound to the file's identity | [p19](docs/evidence/p19) incl. NIST vectors |
+| Tamper-evident audit | Append-only table, SHA-256 hash chain, Ed25519-signed checkpoints. Tampering is detectable, not impossible | [p21](docs/evidence/p21) |
+| Tenant isolation | Customer data is scoped per organisation in the API and in the database; foreign IDs return 404 | [p23](docs/evidence/p23), live smoke test |
+
+## What it is not
+
+- **Not a complete malware defence.** ClamAV finds known malware; the six YARA-X rules target web
+  shells and script downloaders. Unknown malware without a signature is not detected.
+- **Not a key-management system.** See [docs/security/KEY_MANAGEMENT.md](docs/security/KEY_MANAGEMENT.md).
+- **Not production-hardened as a service.** No high availability, no metrics or alerting, no e-mail
+  verification, password reset or MFA for customer accounts.
+
+## Screenshots
+
+Captured from a local run of the real stack during the end-to-end customer journey test
+(30 Nov 2026, 20/20 steps passed; API keys masked). The developer console has since been restyled to
+match the operator dashboard; these images show the earlier console layout.
+
+| Product page | Project quick start | Blocked file detail |
+| ------------ | ------------------- | ------------------- |
+| ![Landing page](docs/product/screenshots/01-landing.png) | ![Project quick start](docs/product/screenshots/03-project-quickstart.png) | ![Blocked file](docs/product/screenshots/07-file-detail-blocked.png) |
+
+More: [docs/product/END_TO_END_CUSTOMER_TEST.md](docs/product/END_TO_END_CUSTOMER_TEST.md).
 
 ## Quick start (local, no cloud account)
 
-Requirements: Node.js 24, Docker Desktop, Windows PowerShell (the helper scripts) or any shell for
-the `pnpm` commands.
+Requirements: Node.js 24, pnpm via Corepack, Docker. The helper scripts are PowerShell; the `pnpm`
+commands work in any shell.
+
+```bash
+corepack enable
+corepack pnpm install --frozen-lockfile
+bash scripts/gen-secrets.sh          # local development secrets in ./secrets (git-ignored)
+cp .env.example .env
+corepack pnpm build                  # required before tests: the archive worker runs from dist/
+node scripts/preflight.mjs           # checks Node, pnpm, Docker, secrets and .env
+```
+
+Then start the stack (Windows PowerShell):
 
 ```powershell
-corepack pnpm install --frozen-lockfile
-bash scripts/gen-secrets.sh            # local development secrets (gitignored)
-copy .env.example .env
 powershell -ExecutionPolicy Bypass -File scripts\start-dashboard.ps1          # LocalStack S3
 powershell -ExecutionPolicy Bypass -File scripts\start-dashboard.ps1 -Gcp     # + GCS replica on fake-gcs-server
 ```
 
-Open `http://localhost:3000/` for the product page and developer sign-up (`/console`); operators
-sign in at `/login`, and staff administrators find the platform-owner console at `/admin`. The API
-listens on `http://127.0.0.1:3001`
-(OpenAPI: `docs/openapi.json`). More detail: [docs/development.md](docs/development.md).
+Open `http://localhost:3000/`. Developers sign up at `/console`; operators sign in at `/login`; staff
+administrators find the owner console at `/admin`. The API listens on `http://127.0.0.1:3001`.
 
-## Cloud deployment
-
-- **AWS (primary storage):** see [docs/deployment.md](docs/deployment.md) §2 and `infrastructure/aws`.
-  Run `scripts\start-dashboard.ps1 -Aws`.
-- **Google Cloud (replica):** see [docs/DEPLOYMENT_GCP.md](docs/DEPLOYMENT_GCP.md). Needs a project with
-  active billing.
+Integrating an application: [docs/api/DEVELOPER_QUICKSTART.md](docs/api/DEVELOPER_QUICKSTART.md).
 
 ## Testing
 
-| What                                                       | Command                                                    |
-| ---------------------------------------------------------- | ---------------------------------------------------------- |
-| Everything CI runs, on your machine, with a written report | `powershell -File scripts\release-verify.ps1`              |
-| Static checks                                              | `corepack pnpm format:check`, `lint`, `typecheck`          |
-| All tests (needs the Docker services)                      | `corepack pnpm test`                                       |
-| Real-cloud checks                                          | `scripts\aws-p25-verify.ps1`, `scripts\gcp-p26-verify.ps1` |
+| What | Command |
+| ---- | ------- |
+| Everything CI runs, on your machine, with a written report | `powershell -File scripts\release-verify.ps1` |
+| Static checks | `corepack pnpm format:check`, `corepack pnpm lint`, `corepack pnpm typecheck` |
+| Unit tests (no Docker needed; build first) | `corepack pnpm build` then `npx vitest run tests/unit apps packages services` |
+| All tests (needs the Docker services) | `corepack pnpm test` |
+| Real-cloud checks | `scripts\aws-p25-verify.ps1`, `scripts\gcp-p26-verify.ps1` |
 
-Results that come from emulators (LocalStack, fake-gcs-server) are labelled as emulator results and
-are not presented as cloud verification.
+Latest recorded results: 1,181 passed and 8 skipped across unit, integration and security suites on
+the maintainers' laptop ([docs/release/verification-2026-11-30_1445.txt](docs/release/verification-2026-11-30_1445.txt));
+854/854 unit tests in a separate Linux run. The 8 skipped tests need real Google Cloud. Emulator results
+are always labelled as emulator results. Index of all evidence: [docs/evidence/README.md](docs/evidence/README.md).
+
+## Deployment
+
+| Shape | Status | Docs |
+| ----- | ------ | ---- |
+| Single VM (Docker Compose: Caddy, API, workers, PostgreSQL, MinIO, ClamAV) + dashboard on Vercel | Running as a developer beta on Azure for Students; the VM stops itself after 2 hours without API traffic | [docs/deployment](docs/deployment/README.md) |
+| AWS S3 primary storage with per-service IAM roles (Terraform) | Verified 18 Nov 2026 | [docs/deployment.md](docs/deployment.md), `infrastructure/aws` |
+| Google Cloud replica (Terraform, Workload Identity Federation) | Emulator-verified only | [docs/DEPLOYMENT_GCP.md](docs/DEPLOYMENT_GCP.md), `infrastructure/gcp` |
+
+## Repository layout
+
+| Path | Contents |
+| ---- | -------- |
+| `services/api` | Fastify API: upload sessions, streaming upload, files, decisions, audit, console, dashboard |
+| `services/scanner` | Scan worker: ClamAV, YARA-X, format and archive checks |
+| `services/promotion` | Decision worker and exact-artifact promoter |
+| `services/replication` | S3 → GCS replication worker |
+| `packages/*` | `storage`, `crypto`, `security-engine`, `scanner`, `decision-engine`, `policy-engine`, `audit`, `shared`, `sdk` |
+| `apps/dashboard` | Next.js: product page, developer console, operator dashboard, owner console |
+| `migrations/` | PostgreSQL schema, roles, row-level security, tenancy functions |
+| `infrastructure/` | `docker` (local emulators), `aws` and `gcp` (Terraform), `deploy` (single-VM kit) |
+| `tests/` | unit, integration, security and end-to-end suites; fixtures (EICAR string only, no real malware) |
+| `docs/` | [index](docs/README.md): architecture, security, API, ADRs, evidence, deployment |
 
 ## Known limitations
 
-These are open in this release candidate and are tracked in
-[docs/audit/IMPLEMENTATION_ROADMAP.md](docs/audit/IMPLEMENTATION_ROADMAP.md):
-
-- **Google Cloud replica:** emulator-verified only (billing blocked); cross-cloud signed checkpoints
-  and the restore path (P28) are not built.
-- **Key management:** the KEK is a local/Docker secret; there is no AWS KMS or SSM provider yet.
-- **Accounts:** self-service sign-up, organisations, teams and projects exist (`/console`, ADR 0011), but
-  there is no e-mail verification, password reset or e-mail invitation yet.
-- **Webhooks:** not delivered. Integrations poll the API or use the TypeScript SDK in `packages/sdk`
-  (not published to npm).
-- **Monitoring:** worker heartbeats and health endpoints only; no metrics endpoint or alerting.
-- **Performance:** no measured baseline yet.
+- **Google Cloud replica:** emulator-verified only (billing account closed); cross-cloud signed
+  checkpoints and the restore path are not built.
+- **Key management:** the KEK is a local or Docker secret; no AWS KMS, SSM or HSM provider.
+- **Detection scope:** signature- and rule-based; archive contents are inspected for ZIP and Office files
+  only (TAR and GZIP contents are not); polyglot detection covers ZIP-trailer polyglots only; no content
+  disarm and reconstruction.
+- **Accounts:** no e-mail verification, password reset, e-mail invitations or MFA.
+- **Integration:** no webhooks; applications poll. The TypeScript SDK is not published to npm, and its
+  `getFileMetadata()` calls a route that does not exist ([docs/api/SDK_INTEGRATION.md](docs/api/SDK_INTEGRATION.md)).
+- **Operations:** health endpoints and worker heartbeats only; no metrics endpoint or alerting.
+- **Performance:** no reproducible benchmark. Earlier ingestion-only figures from single local runs are
+  not presented as performance claims.
 
 ## Security
 
-Report vulnerabilities as described in [SECURITY.md](SECURITY.md). Do not open public issues for them.
+Please report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not in public
+issues.
 
-## Contributing and licence
+## Contributing, support and licence
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). **No licence has been chosen
-yet**, so until one is added all rights are reserved by the authors.
+[CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) ·
+[SUPPORT.md](SUPPORT.md) · [GOVERNANCE.md](GOVERNANCE.md) · [CHANGELOG.md](CHANGELOG.md) ·
+[CITATION.cff](CITATION.cff)
 
-Authors: Tanmay Singh and Raeesah Nuzhat (SRM Institute of Science and Technology, 21CSE736P).
+**No open-source licence has been granted. All rights are reserved by the authors.** You may read the
+code on GitHub; copying, modifying or redistributing it requires the authors' permission.
+
+Authors: Tanmay Singh and Raeesah Nuzhat, SRM Institute of Science and Technology (course 21CSE736P).

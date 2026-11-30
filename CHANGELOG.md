@@ -7,6 +7,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Single-VM deployment kit** (`infrastructure/deploy`): Docker Compose with Caddy as the only public
+  service, internal networks for PostgreSQL, MinIO and the scanner, generated Docker secrets, backup,
+  update, admin-creation and smoke-test scripts, and an idle self-stop timer for Azure VMs. Documented in
+  `docs/deployment/` (live on Azure for Students with the dashboard on Vercel, 30 Nov 2026).
+- **Repository documentation:** `docs/architecture/SYSTEM_ARCHITECTURE.md` (Mermaid diagrams),
+  ten pages in `docs/security/`, `docs/api/` (API reference, OpenAPI notes, quick start, SDK guide),
+  `docs/evidence/README.md` (evidence index) and `docs/evidence/limitations/KNOWN_LIMITATIONS.md`,
+  `docs/repository-audit/` (publication audit, cleanup log, quality report).
+- **Developer tooling:** `scripts/preflight.mjs` (read-only environment check).
+- **Community files:** `CODE_OF_CONDUCT.md`, `SUPPORT.md`, `GOVERNANCE.md`, `CITATION.cff`, issue and
+  pull-request templates.
+- **CI:** CodeQL workflow and Dependabot configuration (npm, GitHub Actions, scanner Dockerfile).
 - **Self-service product (P40, ADR 0011).**
   - Customer accounts with a separate token audience.
   - Organisations with owner/admin/developer/viewer roles.
@@ -44,6 +56,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `scripts/git-publish.ps1` no longer contains the AWS account ID and personal e-mail fragments; they
+  are read from a git-ignored local deny-list. (They remain in earlier commits; history was not
+  rewritten.)
+- The deployment scripts in `infrastructure/deploy` are now committed as executable, so `./install.sh`
+  works on a fresh clone.
+- Documentation: the deployment architecture page no longer says "not yet deployed"; file status values
+  in the docs now match the `file_status` database type.
 - The dashboard's `/api/v1` proxy returned 503 "fetch failed" instead of the API's 401 for requests with a
   body (for example a wrong password at `/console/login`). Bodies up to 1 MiB are now buffered; larger
   uploads are still streamed.
@@ -59,6 +78,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Developer console and sign-in/sign-up pages restyled with the operator dashboard's components
+  (sidebar shell, KPI cards, tables, confirmation dialogs instead of browser `confirm()`).
+- Course deliverables and design mock-ups moved out of the repository root into `docs/academic/` and
+  `docs/design/mockups/` (labelled as pre-implementation mock-ups); `P23_FINAL_CLOSURE_REPORT.md` moved to
+  `docs/audit/`. Redundant `.gitkeep` files and two empty placeholder directories removed.
+- README rewritten around verified capabilities, evidence links and limitations.
 - `zod` 4.6.5 → 4.6.7, `fastify` 5.12.5 → 5.12.6, `vitest` and `@vitest/coverage-v8` 5.0.1 → 5.0.3.
   Patched transitive versions are pinned through workspace overrides (`source-map-js`, `fast-uri`,
   `ip-address`, `fast-xml-parser`, `uuid` under `gaxios`, `handlebars`, `vite`). Production

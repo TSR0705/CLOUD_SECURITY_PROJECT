@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: 'If you refer to this software, please cite it as below.'
+title: 'Secure Upload Gateway (SUG)'
+abstract: >-
+  A quarantine-first file upload gateway: uploads are streamed into quarantine, scanned with ClamAV,
+  YARA-X and format-aware checks, decided by deterministic fail-closed rules bound to the exact stored
+  version, and re-verified and encrypted (AES-256-GCM) before promotion to trusted storage, with a
+  hash-chained audit log.
+type: software
+authors:
+  - given-names: Tanmay
+    family-names: Singh
+    affiliation: 'SRM Institute of Science and Technology'
+  - given-names: Raeesah
+    family-names: Nuzhat
+    affiliation: 'SRM Institute of Science and Technology'
+repository-code: 'https://github.com/TSR0705/CLOUD_SECURITY_PROJECT'
+keywords:
+  - file upload security
+  - malware scanning
+  - quarantine
+  - fail-closed
+  - envelope encryption
+  - audit log
+version: '1.0.0-rc.1'

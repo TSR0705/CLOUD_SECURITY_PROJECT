@@ -1,0 +1,32 @@
+Secure Upload Gateway - unit test run (sandbox)
+Date (UTC): 2026-11-30T16:28Z
+Commit: 0916d67 + uncommitted deployment kit and console redesign
+Node: v22.23.4   pnpm: 12.5.1   OS: Linux 6.18.44-fc-v880
+Precondition: corepack pnpm build (the archive worker loads dist/archive/worker.js)
+Command: npx vitest run tests/unit apps packages services
+
+Suites: 250  Tests: 854  Passed: 854  Failed: 0  Pending: 0
+
+Tests per area:
+  apps/dashboard                              26
+  tests/unit/api                              141
+  tests/unit/audit                            29
+  tests/unit/config                           21
+  tests/unit/crypto                           83
+  tests/unit/dashboard                        16
+  tests/unit/decision-engine                  98
+  tests/unit/policy-engine                    52
+  tests/unit/promotion                        22
+  tests/unit/scanner                          41
+  tests/unit/sdk                              16
+  tests/unit/security-engine                  221
+  tests/unit/shared                           44
+  tests/unit/storage                          42
+  tests/unit/workspace                        2
+
+Run before 'pnpm build' (same commit, same machine): 854 tests, 844 passed, 10 failed.
+All 10 failures were in tests/unit/security-engine/archive.test.ts with status ERROR
+(worker file missing -> inspector fails closed). After the build: 28/28 in that file pass.
+
+Not run here: integration, security and e2e suites (need PostgreSQL, LocalStack, ClamAV,
+fake-gcs-server containers). See docs/release/verification-2026-11-30_1445.txt for the last full run.

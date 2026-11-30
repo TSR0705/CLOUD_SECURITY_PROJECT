@@ -14,9 +14,8 @@ coverage
 .env.*
 !.env.example
 secrets
-DOCUMENTS
-FRONTEND  DESIGN IMAGES
-PPT AND REPORT outputs
+docs/academic
+docs/design
 demo-attack-kit
 demo-attack-kit.zip
 docs/review2

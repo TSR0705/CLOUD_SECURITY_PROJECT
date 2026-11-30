@@ -60,7 +60,7 @@ This register records all baseline architectural, technological, and security de
 
 ### OPEN-3: Missing Source Documents Reconciliation
 - **Question**: Reconcile potential conflicts from missing source documents (`Secure_File_Upload_Gateway_Full_Literature_Survey.docx`, `secure-upload-gateway-stage1.md`).
-- **Current State**: **RESOLVED**. `secure-upload-gateway-literature-survey.docx` is present in the repository under `DOCUMENTS/` and was analyzed in depth. All literature findings (Dubin CDR, Fifield zip bombs, Jana & Shmatikov evasion, Crosby & Wallach audit integrity) match and support the frozen architecture.
+- **Current State**: **RESOLVED**. `secure-upload-gateway-literature-survey.docx` is present in the repository under `docs/academic/planning/` (formerly `DOCUMENTS/`) and was analyzed in depth. All literature findings (Dubin CDR, Fifield zip bombs, Jana & Shmatikov evasion, Crosby & Wallach audit integrity) match and support the frozen architecture.
 - **Status**: **RESOLVED**.
 
 ### OPEN-4: Development Environment Baseline

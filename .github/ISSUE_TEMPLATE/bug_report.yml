@@ -1,0 +1,52 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security vulnerabilities must not be reported here.** Use the Security tab (private report).
+        Never paste API keys, passwords, tokens, `.env` contents or real malware.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Commands, requests (with credentials removed) and a harmless sample file if relevant.
+    validations:
+      required: true
+  - type: input
+    id: request-id
+    attributes:
+      label: requestId from the error response (if any)
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        [
+          API,
+          Scanner,
+          Decision / promotion,
+          Replication,
+          Dashboard / console,
+          SDK,
+          Deployment kit,
+          Documentation,
+          Other,
+        ]
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: Commit or version, OS, Node version, local stack or which deployment.
+    validations:
+      required: true

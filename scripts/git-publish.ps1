@@ -8,8 +8,8 @@
 # Safety checks before anything is committed:
 #   - must be on branch frontend, and origin/main and origin/frontend must already be contained in it
 #   - staged files must not include secrets/, .env, Terraform state, tfvars, plans or the attack kit
-#   - staged files must not contain AWS access keys, private keys, the AWS account ID or personal
-#     e-mail addresses
+#   - staged files must not contain AWS access keys, private keys, or any pattern listed in the
+#     git-ignored scripts/.publish-denylist.local (account IDs, personal e-mail addresses)
 # If a check fails, the files are unstaged again (your working files are not touched) and it stops.
 # =============================================================================
 $ErrorActionPreference = 'Continue'
@@ -36,7 +36,14 @@ if (-not (Git 'add -A')) { Stop-With 'git add failed.' }
 $staged = (GitOut 'diff --cached --name-only') -split "`r?`n" | Where-Object { $_ }
 $badPath = $staged | Where-Object { $_ -match '(^|/)secrets/|(^|/)\.env$|\.tfstate|terraform\.tfvars$|\.tfplan$|demo-attack-kit' }
 if ($badPath) { cmd /c 'git reset -q'; Stop-With ("Refusing to commit: " + ($badPath -join ', ')) }
-$rx = 'AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY|934225420560|tanmaysingh8246|ts7583@|raeesah263'
+# Generic secret patterns. Account IDs and personal e-mail fragments are kept out of the repository:
+# put one regex per line in scripts/.publish-denylist.local (git-ignored) to add them.
+$rx = 'AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY'
+$deny = Join-Path $PSScriptRoot '.publish-denylist.local'
+if (Test-Path -LiteralPath $deny) {
+  $extra = Get-Content -LiteralPath $deny | Where-Object { $_ -and -not $_.StartsWith('#') }
+  if ($extra) { $rx = $rx + '|' + ($extra -join '|') }
+}
 $hits = @()
 foreach ($f in $staged) {
   if ($f -eq 'scripts/git-publish.ps1') { continue }   # contains the search patterns themselves
