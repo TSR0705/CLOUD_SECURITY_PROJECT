@@ -3,7 +3,7 @@
 # Includes Node.js runtime and pinned YARA-X 1.20.0 CLI (`yr`)
 # ==============================================================================
 
-FROM node:24-bookworm-slim AS base
+FROM node:26-bookworm-slim AS base
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV YARA_VERSION=1.20.0
