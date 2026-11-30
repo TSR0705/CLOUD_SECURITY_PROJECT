@@ -263,6 +263,31 @@ export class ApiKeyService {
       return { isValid: false, reason: 'HMAC_MISMATCH' };
     }
 
+    // P40: a deactivated project or a suspended organisation stops all of its keys at once.
+    // Checked only after the secret matched, so tenant state is never revealed to a guesser.
+    const tenant = await this.db.query<{ app_active: boolean | null; org_status: string | null }>(
+      `SELECT a.is_active AS app_active, o.status AS org_status
+         FROM applications a LEFT JOIN organizations o ON o.id = a.organization_id
+        WHERE a.id = $1`,
+      [row.application_id],
+    );
+    const t = tenant.rows?.[0];
+    if (t && (t.app_active === false || (t.org_status != null && t.org_status !== 'active'))) {
+      await this.safeAuditAppend(
+        'api_key',
+        row.id,
+        'api_key.auth_failure',
+        {
+          application_id: row.application_id,
+          api_key_id: row.id,
+          request_id: safeReqId,
+          ip: context?.ip,
+        },
+        { reason: 'TENANT_SUSPENDED', key_prefix: row.key_prefix },
+      );
+      return { isValid: false, reason: 'TENANT_SUSPENDED' };
+    }
+
     // Successful authentication
     await this.safeAuditAppend(
       'api_key',

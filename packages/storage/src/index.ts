@@ -58,3 +58,11 @@ export {
   usesAwsProfileCredentials,
   resolveS3ConnectionOptions,
 } from './s3-provider.js';
+
+// GCS Provider implementation (Track 4, P26): generation-bound, write-once via ifGenerationMatch=0
+export {
+  GcsProvider,
+  type GcsProviderOptions,
+  createGcsProvider,
+  isValidGcsGeneration,
+} from './gcs-provider.js';

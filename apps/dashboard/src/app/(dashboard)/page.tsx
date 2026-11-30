@@ -6,7 +6,8 @@ export default async function DashboardRootPage() {
   const refreshToken = cookieStore.get('sug_refresh_token');
 
   if (!refreshToken?.value) {
-    redirect('/login');
+    // Visitors without an operator session see the public product page; operators sign in at /login.
+    redirect('/welcome');
   }
 
   redirect('/overview');

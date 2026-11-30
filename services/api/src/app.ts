@@ -105,8 +105,12 @@ export async function createApp(options: AppOptions = {}): Promise<FastifyInstan
     };
   }
 
+  const trustProxyRaw = process.env.TRUST_PROXY;
+  const trustProxy = trustProxyRaw === undefined ? true : trustProxyRaw !== 'false';
+
   const app: FastifyInstance = Fastify({
     logger: loggerConfig,
+    trustProxy,
     requestIdHeader: false,
     genReqId: (req) => {
       const incomingId = req.headers['x-request-id'];
@@ -128,9 +132,19 @@ export async function createApp(options: AppOptions = {}): Promise<FastifyInstan
   });
 
   // 2. Cross-Origin Resource Sharing (CORS)
+  const corsOriginEnv = process.env.CORS_ORIGIN?.trim();
+  const corsOrigin =
+    corsOriginEnv && corsOriginEnv !== '*' && corsOriginEnv !== 'true'
+      ? corsOriginEnv
+          .split(',')
+          .map((o) => o.trim())
+          .filter(Boolean)
+      : true;
+
   await app.register(cors, {
-    origin: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    origin: corsOrigin,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID'],
     exposedHeaders: ['X-Request-ID'],
   });
@@ -409,6 +423,11 @@ export async function createApp(options: AppOptions = {}): Promise<FastifyInstan
           ? parseInt(process.env.SUG_TELEMETRY_INTERVAL_MS, 10)
           : undefined,
         startTelemetrySampler: options.telemetrySampler ?? config.nodeEnv !== 'test',
+        apiKeyPepper: config.secrets.pepper,
+        cookieSecure:
+          process.env.SUG_COOKIE_SECURE !== undefined
+            ? process.env.SUG_COOKIE_SECURE !== 'false'
+            : config.nodeEnv === 'production',
       });
     });
   }

@@ -108,12 +108,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [user],
   );
 
+  // One refresh at a time. The API rotates the refresh token and treats a second use of the old
+  // one as token theft (revoking the session), so concurrent callers - React StrictMode's double
+  // mount in development, or parallel 401 retries - must share a single in-flight request.
+  const refreshOnce = useCallback((): Promise<string | null> => {
+    if (!refreshInFlight.current) {
+      refreshInFlight.current = refresh().finally(() => {
+        refreshInFlight.current = null;
+      });
+    }
+    return refreshInFlight.current;
+  }, [refresh]);
+
   // Initial session restoration on mount
   useEffect(() => {
     let mounted = true;
     async function initAuth() {
       try {
-        const token = await refresh();
+        const token = await refreshOnce();
         if (token && mounted) {
           // Token refreshed, fetch user profile
           const meRes = await fetch('/api/v1/auth/me', {
@@ -136,19 +148,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       mounted = false;
       clearRefreshTimer();
     };
-  }, [refresh, clearRefreshTimer]);
+  }, [refreshOnce, clearRefreshTimer]);
 
   // Every API service call reads the in-memory token and refreshes once on 401.
   configureApiAuth({
     getToken: () => tokenRef.current,
-    refresh: () => {
-      if (!refreshInFlight.current) {
-        refreshInFlight.current = refresh().finally(() => {
-          refreshInFlight.current = null;
-        });
-      }
-      return refreshInFlight.current;
-    },
+    refresh: refreshOnce,
   });
 
   const value: AuthContextValue = {

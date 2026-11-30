@@ -58,6 +58,12 @@ export async function startPipelineWorkers(): Promise<{ stop: () => Promise<void
     defaultKeyReference: 'local:default',
   });
 
+  // P27: queue a GCS replica of every promoted ciphertext when a replica bucket is configured.
+  const replicaBucket = process.env.SUG_REPLICATION_GCS_BUCKET?.trim();
+  const replicationTargets = replicaBucket
+    ? [{ provider: 'gcp' as const, bucket: replicaBucket }]
+    : [];
+
   const pollIntervalMs = parseInt(process.env.PIPELINE_POLL_INTERVAL_MS ?? '1000', 10);
   const decisionWorker = new DecisionWorker({
     db: pool,
@@ -69,6 +75,7 @@ export async function startPipelineWorkers(): Promise<{ stop: () => Promise<void
     storageProvider,
     keyProvider,
     cleanBucket: config.storage.s3.cleanBucket,
+    replicationTargets,
     pollIntervalMs,
     logger: makeLogger('promotion'),
   });

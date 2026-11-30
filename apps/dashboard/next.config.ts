@@ -1,17 +1,15 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  async rewrites() {
-    const apiUrl = process.env.SUG_API_URL || 'http://127.0.0.1:3001';
-    return [
-      {
-        source: '/api/v1/:path*',
-        destination: `${apiUrl}/api/v1/:path*`,
-      },
-    ];
-  },
+  ...(process.env.NEXT_OUTPUT === 'standalone'
+    ? {
+        output: 'standalone' as const,
+        outputFileTracingRoot: path.resolve(import.meta.dirname, '../..'),
+      }
+    : {}),
   async headers() {
     return [
       {

@@ -20,6 +20,9 @@ import { settingsRoutes } from './settings.js';
 import { healthTelemetryRoutes } from './health.js';
 import { dashboardFilesRoutes } from './files.js';
 import { policiesRoutes } from './policies.js';
+import { adminRoutes } from './admin.js';
+import { consoleRoutes } from '../console/routes.js';
+import { UserService } from '../auth/user-service.js';
 
 export interface DashboardRouteOptions {
   db: Db;
@@ -36,6 +39,9 @@ export interface DashboardRouteOptions {
   clamavPort: number;
   telemetryIntervalMs?: number | undefined;
   startTelemetrySampler?: boolean | undefined;
+  /** Customer console (P40). Needs the API-key pepper to issue project API keys. */
+  apiKeyPepper?: string | undefined;
+  cookieSecure?: boolean | undefined;
 }
 
 export async function dashboardRoutes(
@@ -69,4 +75,16 @@ export async function dashboardRoutes(
     jwtPrivateKeyPem: o.jwtPrivateKeyPem,
     uploadSessionService: o.uploadSessionService,
   });
+  // P40: platform-owner console (staff admins) and the self-service customer console.
+  await adminRoutes(app, base);
+  if (o.apiKeyPepper) {
+    await consoleRoutes(app, {
+      db: o.db,
+      userService: new UserService({ db: o.db }),
+      jwtPrivateKeyPem: o.jwtPrivateKeyPem,
+      jwtPublicKeyPem: o.jwtPublicKeyPem,
+      apiKeyPepper: o.apiKeyPepper,
+      cookieSecure: o.cookieSecure ?? o.nodeEnv === 'production',
+    });
+  }
 }

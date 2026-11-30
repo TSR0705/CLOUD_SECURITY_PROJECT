@@ -2,7 +2,27 @@ node_modules
 **/node_modules
 dist
 **/dist
+.next
+**/.next
+out
 .git
+.github
 coverage
 .turbo
 **/*.tsbuildinfo
+.env
+.env.*
+!.env.example
+secrets
+DOCUMENTS
+FRONTEND  DESIGN IMAGES
+PPT AND REPORT outputs
+demo-attack-kit
+demo-attack-kit.zip
+docs/review2
+docs/evidence
+docs/track4
+docs/track5
+scratch
+tmp
+temp

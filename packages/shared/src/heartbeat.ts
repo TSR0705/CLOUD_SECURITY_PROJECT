@@ -6,7 +6,7 @@
 
 import type { DatabaseExecutor } from './jobs.js';
 
-export type HeartbeatService = 'scanner' | 'decision' | 'promotion';
+export type HeartbeatService = 'scanner' | 'decision' | 'promotion' | 'replication';
 
 export interface HeartbeatHandle {
   stop(): void;

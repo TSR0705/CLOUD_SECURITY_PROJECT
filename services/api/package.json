@@ -23,7 +23,7 @@
     "@sug/shared": "workspace:*",
     "@sug/storage": "workspace:*",
     "argon2": "^0.45.1",
-    "fastify": "5.12.5",
+    "fastify": "5.12.6",
     "jose": "^6.2.12",
     "pg": "8.23.0"
   },

@@ -29,6 +29,7 @@ secrets/
 .terraform/
 .terraform.lock.hcl
 !infrastructure/aws/.terraform.lock.hcl
+!infrastructure/gcp/.terraform.lock.hcl
 terraform.tfvars
 *.tfplan
 crash.log

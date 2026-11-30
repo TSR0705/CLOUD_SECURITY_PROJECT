@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1138.0",
+    "@google-cloud/storage": "8.2.0",
     "@sug/shared": "workspace:*"
   },
   "devDependencies": {

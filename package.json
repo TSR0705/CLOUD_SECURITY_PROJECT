@@ -28,9 +28,10 @@
     "@prometheus-io/client": "^0.16.1",
     "@types/node": "24.13.6",
     "@types/pg": "8.23.1",
-    "@vitest/coverage-v8": "5.0.1",
+    "@vitest/coverage-v8": "5.0.3",
     "eslint": "10.11.0",
     "eslint-plugin-boundaries": "7.2.0",
+    "google-auth-library": "9.15.1",
     "jose": "^6.2.12",
     "kysely": "0.29.6",
     "kysely-codegen": "0.20.0",
@@ -39,7 +40,7 @@
     "prettier": "3.9.9",
     "typescript": "6.0.3",
     "typescript-eslint": "8.70.1",
-    "vitest": "5.0.1",
-    "zod": "4.6.5"
+    "vitest": "5.0.3",
+    "zod": "4.6.7"
   }
 }

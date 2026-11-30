@@ -102,7 +102,9 @@ describe('P17 Format Checks Unit Suite', () => {
 
       expect(result.outcome).toBe('ERROR');
       expect(result.reasonCode).toBe('PDF_MALFORMED');
-      expect(result.evidence.error).toContain('Missing %%EOF');
+      // The wording depends on the path taken: qpdf's own message when qpdf is installed, or the
+      // in-process fallback's "Missing %%EOF ..." when it is not. The verdict must not.
+      expect(String(result.evidence.error)).toMatch(/Missing %%EOF|EOF|qpdf|damaged|trailer|xref/i);
     });
 
     it('runs through production qpdf normalization path for clean PDF', async () => {

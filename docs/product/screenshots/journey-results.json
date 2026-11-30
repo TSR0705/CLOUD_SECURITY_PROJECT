@@ -1,0 +1,106 @@
+{
+  "at": "2026-11-30T08:03:38.407Z",
+  "web": "http://localhost:3000",
+  "results": [
+    {
+      "step": "J1 / redirects a visitor to the public product page",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "J2 sign-up creates the account and opens the console with onboarding",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "J3 project created with the Documents policy preset",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "J4 API key shown exactly once in the browser",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "J5 key list shows only the prefix, never the secret",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "J6 upload sessions: clean PDF and EICAR accepted into quarantine",
+      "ok": true,
+      "detail": "clean 202, eicar 202"
+    },
+    {
+      "step": "J7 a disallowed extension is refused before any byte is sent",
+      "ok": true,
+      "detail": "400 Extension '.exe' is explicitly blocked by policy"
+    },
+    {
+      "step": "J8 clean PDF is PROMOTED",
+      "ok": true,
+      "detail": "{\"quarterly-report.pdf\":\"PROMOTED\",\"eicar.txt\":\"BLOCKED\",\"statement.pdf\":\"IN_REVIEW\"}"
+    },
+    {
+      "step": "J9 EICAR is BLOCKED",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "J10 a text file disguised as PDF is not promoted",
+      "ok": true,
+      "detail": "IN_REVIEW"
+    },
+    {
+      "step": "J11 file detail explains the block and lists the checks",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "J12 approved file downloads byte-identical",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "step": "J13 blocked file cannot be downloaded",
+      "ok": true,
+      "detail": "HTTP 400"
+    },
+    {
+      "step": "T1 customer B opening customer A's project URL gets \"Project not found\"",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "T2 customer B opening customer A's file URL gets \"File not found\"",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "J14 owner adds a teammate by e-mail with a role",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "J15 after sign-out the console requires signing in again",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "O1 owner console overview renders live platform metrics",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "O2 owner opens a customer organization (audited)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "O3 owner sees every customer account",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars (gitignored) and fill in. No secrets belong in this file.
+project_id     = "rolebasedauth0705"
+name_suffix    = "4ad427c8"     # same suffix as the AWS buckets
+aws_account_id = "000000000000" # the SUG AWS account (12 digits)
+
+# Optional budget alert - needs Billing Account Administrator / Costs Manager on that account.
+# billing_account_id = "XXXXXX-XXXXXX-XXXXXX"
+# budget_amount      = 100
+# budget_currency    = "INR"

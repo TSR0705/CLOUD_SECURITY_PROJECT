@@ -18,8 +18,8 @@ describe('PostgreSQL Schema & Security Invariants (DB-01 to DB-30)', () => {
 
   it('DB-01: Migration succeeds from an empty database and records pgmigrations', async () => {
     const res = await pool.query('SELECT count(*)::int as count FROM pgmigrations');
-    // 9 P3 base migrations + 1 P7 dashboard auth grants migration (010) + 1 P8 policy upload session migration (011) + 1 P17 scan results grants migration (012) + 1 P21 audit grants migration (013) + 1 P22 privilege separation migration (014) + 1 P31 dashboard migration (015)
-    expect(res.rows[0].count).toBe(15);
+    // 9 P3 base migrations + 1 P7 dashboard auth grants migration (010) + 1 P8 policy upload session migration (011) + 1 P17 scan results grants migration (012) + 1 P21 audit grants migration (013) + 1 P22 privilege separation migration (014) + 1 P31 dashboard migration (015) + 1 P27 replication migration (016) + 1 P40 customer tenancy migration (017)
+    expect(res.rows[0].count).toBe(17);
   });
 
   it('DB-02: All 16 required tables exist', async () => {
@@ -323,6 +323,8 @@ describe('PostgreSQL Schema & Security Invariants (DB-01 to DB-30)', () => {
   it('DB-30: Migration can be recreated from empty (reproducibility)', async () => {
     const testDb = `sug_test_${Date.now()}`;
     const client = await pool.connect();
+    let testPool: pg.Pool | undefined;
+    let apiPool: pg.Pool | undefined;
     try {
       await client.query(`CREATE DATABASE ${testDb}`);
       const testDbUrl = getDbUrl('sug_admin', 'sug_dev_password', testDb);
@@ -339,18 +341,20 @@ describe('PostgreSQL Schema & Security Invariants (DB-01 to DB-30)', () => {
       });
 
       // Verify tables in fresh database
-      const testPool = new pg.Pool({ connectionString: testDbUrl });
+      testPool = new pg.Pool({ connectionString: testDbUrl });
       const tblRes = await testPool.query(`
         SELECT count(*)::int as count FROM information_schema.tables
         WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
       `);
-      // 22 tables (16 from 001–014, 6 from 015_p31_dashboard) + 1 pgmigrations
-      expect(tblRes.rows[0].count).toBe(23);
+      // 24 tables (16 from 001–014, 6 from 015_p31_dashboard, 0 from 016_p27_replication,
+      // 2 from 017_p40_customer_tenancy) + 1 pgmigrations
+      expect(tblRes.rows[0].count).toBe(25);
       await testPool.end();
+      testPool = undefined;
 
       // Verify P7 least-privilege grants for sug_api on the fresh database
       const apiDbUrl = getDbUrl('sug_api', 'sug_api_dev_password', testDb);
-      const apiPool = new pg.Pool({ connectionString: apiDbUrl });
+      apiPool = new pg.Pool({ connectionString: apiDbUrl });
 
       // sug_api can select from users and refresh_tokens
       const userCountRes = await apiPool.query('SELECT count(*)::int as count FROM users');
@@ -373,10 +377,13 @@ describe('PostgreSQL Schema & Security Invariants (DB-01 to DB-30)', () => {
       );
 
       await apiPool.end();
+      apiPool = undefined;
     } finally {
+      await testPool?.end().catch(() => {});
+      await apiPool?.end().catch(() => {});
       // WITH (FORCE) so a failed assertion above (which leaves a pool open) is reported as
       // itself instead of being masked by a 'database is being accessed' error here.
-      await client.query(`DROP DATABASE IF EXISTS ${testDb} WITH (FORCE)`);
+      await client.query(`DROP DATABASE IF EXISTS ${testDb} WITH (FORCE)`).catch(() => {});
       client.release();
     }
     // Fifteen migrations against a fresh database take longer than the 5 s default on Docker Desktop.

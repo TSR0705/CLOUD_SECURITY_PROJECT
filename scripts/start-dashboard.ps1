@@ -5,6 +5,7 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\start-dashboard.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts\start-dashboard.ps1 -SkipBuild   # reuse dist/ and the scanner image
 #   powershell -ExecutionPolicy Bypass -File scripts\start-dashboard.ps1 -Aws         # Track 4: real S3 in AWS
+#   powershell -ExecutionPolicy Bypass -File scripts\start-dashboard.ps1 -Aws -Gcp    # + GCS replica (P27, WIF)
 #
 # -Aws (P25): files go to the real S3 buckets in ap-southeast-2 instead of LocalStack. Each service
 #   uses its own AWS profile (bootstrap key -> its IAM role -> temporary credentials), created by
@@ -22,7 +23,7 @@
 #   8. opens three windows: API (:3001), decision + promotion workers, dashboard (:3000)
 #   9. opens http://localhost:3000 in your browser
 # =============================================================================
-param([switch]$SkipBuild, [switch]$Aws)
+param([switch]$SkipBuild, [switch]$Aws, [switch]$Gcp)
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path "$PSScriptRoot\..").Path
 Set-Location $Root
@@ -61,6 +62,30 @@ if ($Aws) {
             "`$env:SUG_AWS_CREDENTIAL_SOURCE='profile'; `$env:AWS_CONFIG_FILE='$(Join-Path $AwsDir 'config')'; " +
             "Remove-Item Env:\AWS_ACCESS_KEY_ID, Env:\AWS_SECRET_ACCESS_KEY -ErrorAction SilentlyContinue; "
   Write-Host "AWS mode: Region $($a.AWS_REGION), buckets $($a.S3_QUARANTINE_BUCKET) / $($a.S3_CLEAN_BUCKET) / $($a.S3_AUDIT_BUCKET), database $Db" -ForegroundColor Yellow
+}
+
+# -Gcp (P27): also run the replication worker, which copies every promoted ciphertext to Google
+# Cloud Storage. With -Aws it uses the real replica bucket through Workload Identity Federation
+# (secrets\gcp\gcp.env from scripts\gcp-tf-apply.ps1); without -Aws it uses local fake-gcs-server.
+$repEnv = ''; $pipeRep = ''
+if ($Gcp) {
+  if ($Aws) {
+    $gEnvFile = Join-Path $Root 'secrets\gcp\gcp.env'
+    if (-not (Test-Path $gEnvFile)) { throw 'secrets\gcp\gcp.env is missing - run scripts\gcp-tf-apply.ps1 first.' }
+    if (-not (Test-Path (Join-Path $AwsDir 'replicator.credentials'))) { throw 'secrets\aws\replicator.credentials is missing - apply the AWS P26 plan and run scripts\aws-p25-keys.ps1.' }
+    $g = @{}
+    Get-Content $gEnvFile | ForEach-Object { if ($_ -match '^(\w+)=(.*)$') { $g[$Matches[1]] = $Matches[2] } }
+    $repEnv = "`$env:AWS_PROFILE='sug-replicator'; `$env:AWS_SHARED_CREDENTIALS_FILE='$(Join-Path $AwsDir 'replicator.credentials')'; " +
+              "`$env:GCP_PROJECT_NUMBER='$($g.GCP_PROJECT_NUMBER)'; `$env:GCP_SERVICE_ACCOUNT='$($g.GCP_SERVICE_ACCOUNT)'; " +
+              "`$env:GCP_WIF_POOL_ID='$($g.GCP_WIF_POOL_ID)'; `$env:GCP_WIF_PROVIDER_ID='$($g.GCP_WIF_PROVIDER_ID)'; " +
+              "`$env:GCS_REPLICA_BUCKET='$($g.GCS_REPLICA_BUCKET)'; Remove-Item Env:\GCS_ENDPOINT -ErrorAction SilentlyContinue; "
+    $pipeRep = "`$env:SUG_REPLICATION_GCS_BUCKET='$($g.GCS_REPLICA_BUCKET)'; "
+    Write-Host "GCP replication: gs://$($g.GCS_REPLICA_BUCKET) via Workload Identity Federation (no key file)" -ForegroundColor Yellow
+  } else {
+    $repEnv = "`$env:GCS_ENDPOINT='http://127.0.0.1:4443'; `$env:GCS_REPLICA_BUCKET='sug-replica-local'; "
+    $pipeRep = "`$env:SUG_REPLICATION_GCS_BUCKET='sug-replica-local'; "
+    Write-Host 'GCP replication: local fake-gcs-server (EMULATOR - not Google Cloud)' -ForegroundColor Yellow
+  }
 }
 
 Head '1/8  PostgreSQL, LocalStack (S3), fake-gcs and ClamAV'
@@ -139,13 +164,15 @@ $pipeAws = if ($Aws) { "`$env:AWS_PROFILE='sug-promoter'; `$env:AWS_SHARED_CREDE
 $api = $common + $apiAws + "`$env:PORT='3001'; `$env:HOST='127.0.0.1'; " +
        "`$env:DATABASE_URL='postgres://sug_api:sug_api_dev_password@127.0.0.1:$PgPort/$Db'; " +
        "`$host.UI.RawUI.WindowTitle='SUG API :3001'; node services/api/dist/server.js"
-$pipe = $common + $pipeAws + "`$host.UI.RawUI.WindowTitle='SUG decision + promotion workers'; node services/promotion/dist/main.js"
+$pipe = $common + $pipeAws + $pipeRep + "`$host.UI.RawUI.WindowTitle='SUG decision + promotion workers'; node services/promotion/dist/main.js"
+$rep = $common + $repEnv + "`$host.UI.RawUI.WindowTitle='SUG replication worker (GCS)'; node services/replication/dist/main.js"
 $dash = "`$host.UI.RawUI.WindowTitle='SUG dashboard :3000'; Set-Location apps/dashboard; " +
         "if (Test-Path .next) { Remove-Item -Recurse -Force .next }; `$env:SUG_API_URL='http://127.0.0.1:3001'; corepack pnpm dev"
 
 Start-Process powershell -WorkingDirectory $Root -ArgumentList '-NoExit', '-Command', $api
 Start-Sleep -Seconds 4
 Start-Process powershell -WorkingDirectory $Root -ArgumentList '-NoExit', '-Command', $pipe
+if ($Gcp) { Start-Process powershell -WorkingDirectory $Root -ArgumentList '-NoExit', '-Command', $rep }
 Start-Process powershell -WorkingDirectory $Root -ArgumentList '-NoExit', '-Command', $dash
 
 Write-Host "`nWaiting for the API and the dashboard..." -ForegroundColor Gray

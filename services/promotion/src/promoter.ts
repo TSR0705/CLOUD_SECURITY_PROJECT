@@ -36,6 +36,7 @@ export class PromotionService {
   private readonly workerId: string;
   private readonly provider: 'aws' | 'minio' | 'gcp';
   private readonly logger: PromotionLogger | undefined;
+  private readonly replicationTargets: PromotionServiceOptions['replicationTargets'];
 
   constructor(options: PromotionServiceOptions) {
     this.db = options.db;
@@ -47,6 +48,7 @@ export class PromotionService {
       options.workerId ?? `promoter-${process.pid}-${crypto.randomBytes(4).toString('hex')}`;
     this.provider = options.provider ?? 'aws';
     this.logger = options.logger;
+    this.replicationTargets = options.replicationTargets;
   }
 
   /**
@@ -479,7 +481,7 @@ export class PromotionService {
       await executor.query('BEGIN');
 
       // 7a. Insert clean cloud_objects
-      await executor.query(
+      const cleanRow = await executor.query<{ id: string }>(
         `INSERT INTO cloud_objects (
            file_version_id, zone, provider, bucket, object_key,
            storage_version_id, etag, size_bytes, sha256_plain, sha256_cipher,
@@ -497,7 +499,8 @@ export class PromotionService {
            etag = EXCLUDED.etag,
            size_bytes = EXCLUDED.size_bytes,
            sha256_plain = EXCLUDED.sha256_plain,
-           sha256_cipher = EXCLUDED.sha256_cipher`,
+           sha256_cipher = EXCLUDED.sha256_cipher
+         RETURNING id`,
         [
           job.fileVersionId,
           this.provider,
@@ -511,6 +514,18 @@ export class PromotionService {
           this.kekId,
         ],
       );
+
+      // 7a'. Queue cross-cloud replication of the ciphertext (P27), atomically with promotion.
+      const cleanObjectId = cleanRow.rows[0]?.id;
+      for (const target of this.replicationTargets ?? []) {
+        if (!cleanObjectId) throw new Error('clean cloud_objects row id not returned');
+        await executor.query(
+          `INSERT INTO replication_jobs (source_cloud_object_id, target_provider, target_bucket)
+           VALUES ($1, $2, $3)
+           ON CONFLICT DO NOTHING`,
+          [cleanObjectId, target.provider, target.bucket],
+        );
+      }
 
       // 7b. Update file status to 'PROMOTED'
       await executor.query(`UPDATE files SET status = 'PROMOTED' WHERE id = $1`, [job.fileId]);

@@ -182,6 +182,42 @@ export class UploadSessionService {
       );
     }
 
+    // 1c. P40 developer-beta limits of the owning organisation (platform-owned applications have
+    //     no organisation and no quota). Counted from persisted upload sessions this month.
+    const quota = await this.db.query<{
+      status: string;
+      max_monthly_uploads: number;
+      max_file_bytes: string;
+      used: string;
+    }>(
+      `SELECT o.status, o.max_monthly_uploads, o.max_file_bytes,
+              (SELECT count(*) FROM upload_sessions us JOIN applications a2 ON a2.id = us.application_id
+                WHERE a2.organization_id = o.id AND us.created_at >= date_trunc('month', now())) AS used
+         FROM applications a JOIN organizations o ON o.id = a.organization_id
+        WHERE a.id = $1`,
+      [input.app.applicationId],
+    );
+    const org = quota.rows?.[0];
+    if (org) {
+      if (org.status !== 'active') {
+        throw new UploadSessionError('This organization is suspended', 403, 'TENANT_SUSPENDED');
+      }
+      if (Number(org.used) >= Number(org.max_monthly_uploads)) {
+        throw new UploadSessionError(
+          `Monthly upload limit of ${org.max_monthly_uploads} reached for this organization (developer beta)`,
+          429,
+          'QUOTA_EXCEEDED',
+        );
+      }
+      if (Number(input.declaredSize) > Number(org.max_file_bytes)) {
+        throw new UploadSessionError(
+          `File exceeds the organization limit of ${org.max_file_bytes} bytes`,
+          400,
+          'ORG_FILE_SIZE_LIMIT',
+        );
+      }
+    }
+
     // 2. Resolve application's active policy
     const activePolicy = await this.policyService.getActivePolicy(input.app.applicationId);
     if (!activePolicy) {

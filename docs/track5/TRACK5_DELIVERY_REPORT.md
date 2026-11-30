@@ -6,20 +6,20 @@ Track 4 (AWS/GCP) is untouched.
 
 ## 1. Screens (all live data from the gateway API)
 
-| Route | Screen | Data source |
-|---|---|---|
-| /overview | Overview | `GET /api/v1/dashboard/overview`, `/dashboard/files` |
-| /upload | Upload Center | real session → PUT to quarantine → scan → decision → promotion |
-| /files | File Explorer | `/dashboard/files`, `/dashboard/files/metrics` |
-| /threats | Threat Detection (ref 3) | `/threats/metrics`, `/scans`, `/scans/rescan` |
-| /quarantine | Quarantine Operational / Management (ref 6, 7) | `/quarantine/*`, `/security-decisions/:id/review` |
-| /storage | Trusted Storage (ref 4) | `/storage/*` (integrity re-verified by decrypting) |
-| /policies | Security Policies (new) | `/dashboard/policies/*` |
-| /audit | System Audit Log (ref 5) | `/audit/metrics`, `/audit/logs`, `/audit/verify`, `/audit/export` |
-| /analytics | Analytics & Reports (ref 1) | `/analytics/summary`, `/reports/*` |
-| /users | User Management (ref 2) | `/users` (admin only) |
-| /health | System Health (ref 9) | `/health/telemetry`, `/health/events` |
-| /settings | Settings (ref 8) | `/settings` (policy fields create a new policy version) |
+| Route       | Screen                                         | Data source                                                       |
+| ----------- | ---------------------------------------------- | ----------------------------------------------------------------- |
+| /overview   | Overview                                       | `GET /api/v1/dashboard/overview`, `/dashboard/files`              |
+| /upload     | Upload Center                                  | real session → PUT to quarantine → scan → decision → promotion    |
+| /files      | File Explorer                                  | `/dashboard/files`, `/dashboard/files/metrics`                    |
+| /threats    | Threat Detection (ref 3)                       | `/threats/metrics`, `/scans`, `/scans/rescan`                     |
+| /quarantine | Quarantine Operational / Management (ref 6, 7) | `/quarantine/*`, `/security-decisions/:id/review`                 |
+| /storage    | Trusted Storage (ref 4)                        | `/storage/*` (integrity re-verified by decrypting)                |
+| /policies   | Security Policies (new)                        | `/dashboard/policies/*`                                           |
+| /audit      | System Audit Log (ref 5)                       | `/audit/metrics`, `/audit/logs`, `/audit/verify`, `/audit/export` |
+| /analytics  | Analytics & Reports (ref 1)                    | `/analytics/summary`, `/reports/*`                                |
+| /users      | User Management (ref 2)                        | `/users` (admin only)                                             |
+| /health     | System Health (ref 9)                          | `/health/telemetry`, `/health/events`                             |
+| /settings   | Settings (ref 8)                               | `/settings` (policy fields create a new policy version)           |
 
 ## 2. Security model kept intact
 
@@ -37,6 +37,7 @@ Track 4 (AWS/GCP) is untouched.
   - a new immutable version.
 
   No-op versions are refused.
+
 - **Rate limit.** Requests are rate-limited per verified dashboard user (600/min) instead of per proxy IP. Anonymous and API-key traffic stays at 100/min per IP.
 
 ## 3. Missing backend / known limitations (not faked in the UI)

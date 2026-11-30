@@ -44,6 +44,16 @@ export interface PromotionServiceOptions {
   readonly workerId?: string | undefined;
   readonly provider?: 'aws' | 'minio' | 'gcp' | undefined;
   readonly logger?: PromotionLogger | undefined;
+  /**
+   * Cross-cloud replica targets (P27). For each target a replication job is queued in the SAME
+   * transaction that records the promotion, so a promoted object can never be missing its job.
+   */
+  readonly replicationTargets?: ReadonlyArray<ReplicationTarget> | undefined;
+}
+
+export interface ReplicationTarget {
+  readonly provider: 'gcp' | 'aws' | 'minio';
+  readonly bucket: string;
 }
 
 export interface PromotionWorkerOptions extends PromotionServiceOptions {

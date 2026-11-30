@@ -18,6 +18,15 @@ function toSafeUuid(val: unknown): string | null {
   return null;
 }
 
+/** Which sign-in surface a credential belongs to: the operator dashboard or the customer console. */
+export type AccountAudience = 'staff' | 'customer';
+
+const STAFF_ROLES: ReadonlySet<string> = new Set(['admin', 'analyst', 'auditor']);
+
+export function isAudienceRole(role: string, audience: AccountAudience): boolean {
+  return audience === 'customer' ? role === 'customer' : STAFF_ROLES.has(role);
+}
+
 export class UserService {
   private readonly db: ApiKeyDatabase;
 
@@ -71,6 +80,7 @@ export class UserService {
     password: string,
     clientIp?: string,
     requestId?: string,
+    audience: AccountAudience = 'staff',
   ): Promise<LoginResult> {
     if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
       await dummyVerifyPassword();
@@ -86,7 +96,10 @@ export class UserService {
       [trimmedEmail],
     );
 
-    const user = res.rows[0];
+    const found = res.rows[0];
+    // Staff (operator dashboard) and customer (console) accounts never sign in through each
+    // other's endpoint. A wrong-audience account is treated exactly like an unknown e-mail.
+    const user = found && isAudienceRole(found.role, audience) ? found : undefined;
 
     // User not found: run dummy Argon2 verify to mitigate timing attacks
     if (!user) {
@@ -96,7 +109,7 @@ export class UserService {
         'api_gateway',
         'user.login_failure',
         { request_id: requestId, client_ip: clientIp },
-        { email: trimmedEmail, reason: 'USER_NOT_FOUND' },
+        { email: trimmedEmail, reason: found ? 'WRONG_ACCOUNT_TYPE' : 'USER_NOT_FOUND', audience },
       );
       return { success: false, reason: 'INVALID_CREDENTIALS' };
     }
@@ -212,7 +225,11 @@ export class UserService {
    * Rotates a refresh token with atomic transaction locking and automatic reuse detection.
    * Concurrency-safe against race conditions and double-rotation attacks.
    */
-  async rotateRefreshToken(rawToken: string, requestId?: string): Promise<RotateResult> {
+  async rotateRefreshToken(
+    rawToken: string,
+    requestId?: string,
+    audience: AccountAudience = 'staff',
+  ): Promise<RotateResult> {
     if (!rawToken || typeof rawToken !== 'string') {
       return { success: false, reason: 'INVALID_REFRESH_TOKEN' };
     }
@@ -286,6 +303,7 @@ export class UserService {
 
       if (
         !user ||
+        !isAudienceRole(user.role, audience) ||
         !user.is_active ||
         (user.locked_until && new Date(user.locked_until).getTime() > Date.now())
       ) {

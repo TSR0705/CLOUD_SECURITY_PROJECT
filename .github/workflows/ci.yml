@@ -6,7 +6,36 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+  pull-requests: read # gitleaks reads the commits of a pull request
+
 jobs:
+  terraform:
+    name: Terraform fmt + validate (AWS, GCP)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+
+      - name: Format check
+        run: terraform fmt -check -recursive infrastructure
+
+      - name: Validate AWS configuration (no credentials, no backend)
+        run: |
+          terraform -chdir=infrastructure/aws init -backend=false -input=false
+          terraform -chdir=infrastructure/aws validate
+
+      - name: Validate GCP configuration (no credentials, no backend)
+        run: |
+          terraform -chdir=infrastructure/gcp init -backend=false -input=false
+          terraform -chdir=infrastructure/gcp validate
+
   validate:
     name: Build, Lint, Typecheck, Test, and Scan
     runs-on: ubuntu-latest
@@ -42,6 +71,9 @@ jobs:
 
       - name: Install dependencies (frozen lockfile)
         run: pnpm install --frozen-lockfile
+
+      - name: Dependency audit (production dependencies, fail on high or critical)
+        run: pnpm audit --prod --audit-level=high
 
       - name: Check code formatting (Prettier)
         run: pnpm format:check

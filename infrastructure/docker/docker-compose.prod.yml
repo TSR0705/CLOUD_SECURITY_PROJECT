@@ -1,0 +1,392 @@
+# ==============================================================================
+# Secure Upload Gateway (SUG) — Full Containerized Production Stack
+#
+# Runs the complete pipeline and operator dashboard in hardened containers:
+#   - postgres   : PostgreSQL 18 (data & scan networks)
+#   - localstack : Local S3-compatible storage (override S3_ENDPOINT for AWS S3)
+#   - localstack-init : Ensures versioned quarantine/clean/audit buckets exist
+#   - fake-gcs   : Local GCS replica target
+#   - clamav     : ClamAV daemon (scan & data networks)
+#   - scanner    : Hardened YARA-X + ClamAV + archive worker (internal scan net)
+#   - promotion  : Hardened decision + AES-256-GCM promotion worker
+#   - api        : Hardened Fastify Edge API (:3001)
+#   - dashboard  : Next.js standalone BFF + Operator Dashboard (:3000)
+#
+# Usage:
+#   docker compose --env-file .env -f infrastructure/docker/docker-compose.prod.yml up -d --build
+# ==============================================================================
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: sug-prod-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sug}
+      POSTGRES_USER: ${POSTGRES_USER:-sug_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sug_dev_password}
+    volumes:
+      - postgres_prod_data:/var/lib/postgresql
+    networks:
+      - data
+      - scan
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-sug_admin} -d ${POSTGRES_DB:-sug}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  migrate:
+    build:
+      context: ../../
+      dockerfile: infrastructure/docker/migrate.Dockerfile
+    container_name: sug-prod-migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-sug_admin}:${POSTGRES_PASSWORD:-sug_dev_password}@postgres:5432/${POSTGRES_DB:-sug}
+    networks:
+      - data
+    restart: 'no'
+
+  localstack:
+    image: localstack/localstack:3.8.1
+    container_name: sug-prod-localstack
+    restart: unless-stopped
+    environment:
+      SERVICES: s3
+      AWS_DEFAULT_REGION: ${AWS_REGION:-us-east-1}
+      DEFAULT_REGION: ${AWS_REGION:-us-east-1}
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:-}
+    volumes:
+      - localstack_prod_data:/var/lib/localstack
+      - ./init/init-s3.sh:/etc/localstack/init/ready.d/init-s3.sh:ro
+    networks:
+      - store
+      - scan
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -f http://localhost:4566/_localstack/health || exit 1']
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+
+  localstack-init:
+    image: amazon/aws-cli:2.22.35
+    container_name: sug-prod-localstack-init
+    depends_on:
+      localstack:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: ${AWS_REGION:-us-east-1}
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - |
+        for b in "${S3_QUARANTINE_BUCKET:-sug-quarantine-local}" "${S3_CLEAN_BUCKET:-sug-clean-local}" "${S3_AUDIT_BUCKET:-sug-audit-local}"; do
+          aws --endpoint-url=http://localstack:4566 s3api head-bucket --bucket "$$b" 2>/dev/null || \
+            aws --endpoint-url=http://localstack:4566 s3api create-bucket --bucket "$$b"
+          aws --endpoint-url=http://localstack:4566 s3api put-bucket-versioning --bucket "$$b" --versioning-configuration Status=Enabled
+        done
+        echo "S3 buckets ready"
+    networks:
+      - store
+    restart: 'no'
+
+  fake-gcs-server:
+    image: fsouza/fake-gcs-server:1.56.1
+    container_name: sug-prod-fake-gcs
+    restart: unless-stopped
+    command:
+      - '-scheme'
+      - 'http'
+      - '-port'
+      - '4443'
+      - '-external-url'
+      - 'http://fake-gcs-server:4443'
+      - '-public-host'
+      - 'fake-gcs-server:4443'
+      - '-data'
+      - '/data'
+      - '-backend'
+      - 'filesystem'
+      - '-filesystem-root'
+      - '/storage'
+    volumes:
+      - fake_gcs_prod_data:/storage
+      - ./init/data:/data:ro
+    networks:
+      - store
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://localhost:4443/storage/v1/b']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  clamav:
+    image: clamav/clamav:1.4.6
+    container_name: sug-prod-clamav
+    restart: unless-stopped
+    environment:
+      CLAMD_CONF_StreamMaxLength: 55M
+      CLAMD_CONF_MaxFileSize: 55M
+      CLAMD_CONF_MaxScanSize: 200M
+      CLAMD_CONF_MaxRecursion: '10'
+      CLAMD_CONF_MaxFiles: '2000'
+      CLAMD_CONF_MaxScanTime: '60000'
+      CLAMD_CONF_AlertExceedsMax: 'yes'
+      CLAMD_CONF_AlertEncrypted: 'yes'
+      CLAMD_CONF_AlertEncryptedArchive: 'yes'
+      CLAMD_CONF_MaxThreads: '4'
+      CLAMD_CONF_ConcurrentDatabaseReload: 'no'
+      CLAMAV_NO_FRESHCLAMD: 'true'
+      FRESHCLAM_CHECKS: '0'
+    deploy:
+      resources:
+        limits:
+          memory: 4096M
+    networks:
+      - scan
+      - data
+    healthcheck:
+      test: ['CMD-SHELL', 'clamdcheck.sh']
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  scanner:
+    build:
+      context: ../../
+      dockerfile: services/scanner/Dockerfile
+    container_name: sug-prod-scanner
+    restart: unless-stopped
+    read_only: true
+    user: '1000:1000'
+    cap_drop:
+      - ALL
+    security_opt:
+      - 'no-new-privileges:true'
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128M
+    networks:
+      - scan
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      localstack-init:
+        condition: service_completed_successfully
+      clamav:
+        condition: service_healthy
+    secrets:
+      - source: aws_secret_access_key_scanner
+        mode: 0444
+      - source: db_password
+        mode: 0444
+    environment:
+      NODE_ENV: production
+      SERVICE_NAME: sug-scanner
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: sug_scanner
+      POSTGRES_PASSWORD: ${SUG_SCANNER_DB_PASSWORD:-sug_scanner_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-sug}
+      S3_ENDPOINT: ${PROD_S3_ENDPOINT:-http://localstack:4566}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      S3_QUARANTINE_BUCKET: ${S3_QUARANTINE_BUCKET:-sug-quarantine-local}
+      S3_CLEAN_BUCKET: ${S3_CLEAN_BUCKET:-sug-clean-local}
+      S3_AUDIT_BUCKET: ${S3_AUDIT_BUCKET:-sug-audit-local}
+      AWS_ACCESS_KEY_ID_SCANNER: ${AWS_ACCESS_KEY_ID_SCANNER:-sug-scanner-key}
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: 3310
+      SCANNER_POLL_INTERVAL_MS: ${PROD_SCANNER_POLL_INTERVAL_MS:-1000}
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://127.0.0.1:3001/health']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  promotion:
+    build:
+      context: ../../
+      dockerfile: services/promotion/Dockerfile
+    container_name: sug-prod-promotion
+    restart: unless-stopped
+    read_only: true
+    user: '1000:1000'
+    cap_drop:
+      - ALL
+    security_opt:
+      - 'no-new-privileges:true'
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64M
+    networks:
+      - data
+      - store
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      localstack-init:
+        condition: service_completed_successfully
+    secrets:
+      - source: pepper
+        mode: 0444
+      - source: kek
+        mode: 0444
+      - source: jwt_private_key
+        mode: 0444
+      - source: checkpoint_private_key
+        mode: 0444
+      - source: db_password
+        mode: 0444
+      - source: aws_secret_access_key_promoter
+        mode: 0444
+    environment:
+      NODE_ENV: production
+      SERVICE_NAME: sug-promoter
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-sug}
+      PROMOTER_DB_USER: sug_promoter
+      PROMOTER_DB_PASSWORD: ${SUG_PROMOTER_DB_PASSWORD:-sug_promoter_dev_password}
+      S3_ENDPOINT: ${PROD_S3_ENDPOINT:-http://localstack:4566}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      S3_QUARANTINE_BUCKET: ${S3_QUARANTINE_BUCKET:-sug-quarantine-local}
+      S3_CLEAN_BUCKET: ${S3_CLEAN_BUCKET:-sug-clean-local}
+      S3_AUDIT_BUCKET: ${S3_AUDIT_BUCKET:-sug-audit-local}
+      AWS_ACCESS_KEY_ID_PROMOTER: ${AWS_ACCESS_KEY_ID_PROMOTER:-sug-promoter-key}
+      PIPELINE_POLL_INTERVAL_MS: ${PIPELINE_POLL_INTERVAL_MS:-1000}
+
+  api:
+    build:
+      context: ../../
+      dockerfile: services/api/Dockerfile
+    container_name: sug-prod-api
+    restart: unless-stopped
+    read_only: true
+    user: '1000:1000'
+    cap_drop:
+      - ALL
+    security_opt:
+      - 'no-new-privileges:true'
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64M
+    ports:
+      - '127.0.0.1:3001:3001'
+    networks:
+      - edge
+      - data
+      - store
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      localstack-init:
+        condition: service_completed_successfully
+      clamav:
+        condition: service_healthy
+    secrets:
+      - source: pepper
+        mode: 0444
+      - source: kek
+        mode: 0444
+      - source: jwt_private_key
+        mode: 0444
+      - source: checkpoint_private_key
+        mode: 0444
+      - source: db_password
+        mode: 0444
+      - source: aws_secret_access_key_api
+        mode: 0444
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3001
+      SERVICE_NAME: sug-api
+      DATABASE_URL: postgres://sug_api:${SUG_API_DB_PASSWORD:-sug_api_dev_password}@postgres:5432/${POSTGRES_DB:-sug}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-sug}
+      S3_ENDPOINT: ${PROD_S3_ENDPOINT:-http://localstack:4566}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      S3_QUARANTINE_BUCKET: ${S3_QUARANTINE_BUCKET:-sug-quarantine-local}
+      S3_CLEAN_BUCKET: ${S3_CLEAN_BUCKET:-sug-clean-local}
+      S3_AUDIT_BUCKET: ${S3_AUDIT_BUCKET:-sug-audit-local}
+      AWS_ACCESS_KEY_ID_API: ${AWS_ACCESS_KEY_ID_API:-sug-api-key}
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: 3310
+      SUG_COOKIE_SECURE: ${SUG_COOKIE_SECURE:-false}
+      TRUST_PROXY: 'true'
+
+  dashboard:
+    build:
+      context: ../../
+      dockerfile: apps/dashboard/Dockerfile
+    container_name: sug-prod-dashboard
+    restart: unless-stopped
+    read_only: true
+    user: '1000:1000'
+    cap_drop:
+      - ALL
+    security_opt:
+      - 'no-new-privileges:true'
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64M
+      - /app/apps/dashboard/.next/cache:rw,noexec,nosuid,size=64M
+    ports:
+      - '127.0.0.1:3000:3000'
+    networks:
+      - edge
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      SUG_API_URL: http://api:3001
+
+networks:
+  edge:
+    name: sug-prod-edge
+    driver: bridge
+  data:
+    name: sug-prod-data
+    driver: bridge
+  store:
+    name: sug-prod-store
+    driver: bridge
+  scan:
+    name: sug-prod-scan
+    driver: bridge
+    internal: true
+
+volumes:
+  postgres_prod_data:
+    name: sug_prod_postgres_data
+  localstack_prod_data:
+    name: sug_prod_localstack_data
+  fake_gcs_prod_data:
+    name: sug_prod_fake_gcs_data
+
+secrets:
+  pepper:
+    file: ../../secrets/pepper
+  kek:
+    file: ../../secrets/kek
+  jwt_private_key:
+    file: ../../secrets/jwt_private_key.pem
+  checkpoint_private_key:
+    file: ../../secrets/checkpoint_private_key.pem
+  db_password:
+    file: ../../secrets/db_password
+  aws_secret_access_key_api:
+    file: ../../secrets/aws_secret_access_key_api
+  aws_secret_access_key_scanner:
+    file: ../../secrets/aws_secret_access_key_scanner
+  aws_secret_access_key_promoter:
+    file: ../../secrets/aws_secret_access_key_promoter

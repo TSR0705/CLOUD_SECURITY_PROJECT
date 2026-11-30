@@ -60,12 +60,14 @@ All workspace packages and services are governed by strict boundary rules enforc
 
 Every pull request and push to `main` triggers GitHub Actions (`.github/workflows/ci.yml`), executing:
 
-1. `corepack pnpm install --frozen-lockfile`
-2. `corepack pnpm lint`
-3. `corepack pnpm typecheck`
-4. `corepack pnpm test`
-5. `corepack pnpm format:check`
+1. `terraform fmt -check` and `terraform validate` for `infrastructure/aws` and `infrastructure/gcp` (no credentials)
+2. `corepack pnpm install --frozen-lockfile`
+3. `corepack pnpm audit --prod --audit-level=high`
+4. `corepack pnpm format:check`, `lint`, `typecheck`, `build`, `openapi:check`
+5. `corepack pnpm test` against PostgreSQL, LocalStack, fake-gcs-server and ClamAV containers
 6. `gitleaks` secret detection scan
+
+`scripts\release-verify.ps1` runs the same checks on a developer machine and writes a report to `docs/release/`.
 
 ---
 

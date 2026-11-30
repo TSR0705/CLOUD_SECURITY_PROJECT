@@ -1,0 +1,132 @@
+﻿Secure Upload Gateway - release verification on TSR-LAPTOP
+Date: 2026-11-30 14:39:57 +05:30
+Branch: frontend   HEAD: 1121626   uncommitted paths: 100
+Node: v24.14.0
+
+==== Install (frozen lockfile) ====
+> corepack pnpm install --frozen-lockfile
+  Scope: all 16 workspace projects
+  ✓ Lockfile passes supply-chain policies (verified 55m ago)
+  Lockfile is up to date, resolution step is skipped
+  Done in 74ms using pnpm v12.5.1
+  -> PASS (exit 0)
+
+==== Dependency audit (production, high+) ====
+> corepack pnpm audit --prod --audit-level=high
+  No known vulnerabilities found
+  -> PASS (exit 0)
+
+==== Format ====
+> corepack pnpm format:check
+  $ prettier --check .
+  Checking formatting...
+  All matched files use Prettier code style!
+  -> PASS (exit 0)
+
+==== Lint ====
+> corepack pnpm lint
+  $ eslint .
+  -> PASS (exit 0)
+
+==== Typecheck + build ====
+> corepack pnpm typecheck
+  $ tsc -b
+  -> PASS (exit 0)
+
+==== YARA-X rules ====
+> corepack pnpm rules:validate
+  $ node scripts/validate-yara-rules.mjs packages/scanner/rules
+  [OK] All YARA-X rules in 'packages/scanner/rules' compiled and passed metadata validation. Manifest generated (version: 11216263cfb8399ab890be9fe1aac4c5222843c5).
+  -> PASS (exit 0)
+
+==== OpenAPI up to date ====
+> corepack pnpm openapi:check
+  $ node scripts/generate-openapi.mjs --check
+  [openapi:check] OK: docs/openapi.json is up to date.
+  -> PASS (exit 0)
+
+==== Terraform fmt ====
+> terraform fmt -check -recursive infrastructure
+  -> PASS (exit 0)
+
+==== Terraform validate (aws) ====
+> terraform -chdir=infrastructure/aws init -backend=false; validate
+  Success! The configuration is valid.
+  
+  -> PASS (exit 0)
+
+==== Terraform validate (gcp) ====
+> terraform -chdir=infrastructure/gcp init -backend=false; validate
+  Success! The configuration is valid.
+  
+  -> PASS (exit 0)
+
+==== Docker: PostgreSQL, LocalStack, fake-gcs-server, ClamAV ====
+> docker compose up -d --wait postgres localstack fake-gcs-server clamav
+   Container sug-clamav Healthy 
+  === Initializing LocalStack S3 Resources ===
+  make_bucket: sug-quarantine-local
+  make_bucket: sug-clean-local
+  make_bucket: sug-audit-local
+  === S3 Initialization Complete: sug-quarantine-local, sug-clean-local, sug-audit-local (Versioning: Enabled) ===
+  -> PASS (exit 0)
+
+==== Fresh test database (sug_verify) ====
+> docker exec sug-postgres psql -U sug_admin -d postgres: DROP/CREATE DATABASE sug_verify
+  DROP DATABASE
+  CREATE DATABASE
+  -> PASS (exit 0)
+
+==== Migrations (test database sug_verify) ====
+> corepack pnpm db:migrate
+  ;
+  INSERT INTO "public"."pgmigrations" (name, run_on) VALUES ('017_p40_customer_tenancy', NOW());
+  
+  
+  [migrate] Successfully completed 17 migrations.
+  -> PASS (exit 0)
+
+==== Scanner container ====
+> docker compose up -d --wait scanner
+   Container sug-postgres Waiting 
+   Container sug-clamav Healthy 
+   Container sug-scanner Healthy 
+   Container 66d8aba53b33_sug-localstack Healthy 
+   Container sug-postgres Healthy 
+  -> PASS (exit 0)
+
+==== Full test suite (unit + integration + security; GCS = EMULATOR) ====
+> corepack pnpm test
+   ✓ apps/dashboard/tests/unit/file-utils.test.ts (3 tests) 3ms
+   ✓ tests/unit/security-engine/size.test.ts (8 tests) 4ms
+   ✓ tests/unit/workspace.test.ts (2 tests) 2ms
+  
+   Test Files  88 passed (88)
+        Tests  1181 passed | 8 skipped (1189)
+     Start at  14:40:33
+     Duration  95.58s (tests 70%, import 26%, transform 3%, worker 1%)
+  
+      Isolate  88 workers spawned · ~122ms startup each (spawn + environment, per file)
+               at least ~10.65s faster with isolate: false — reuses workers across files instead of one per file
+  
+  -> PASS (exit 0)
+  Full test output: docs\release\tests-2026-11-30_1439.txt
+  GCS emulator / replication lines seen: 0
+
+==== Summary ====
+  PASS     Install (frozen lockfile)                                          0s
+  PASS     Dependency audit (production, high+)                               1s
+  PASS     Format                                                            11s
+  PASS     Lint                                                               8s
+  PASS     Typecheck + build                                                  2s
+  PASS     YARA-X rules                                                       0s
+  PASS     OpenAPI up to date                                                 1s
+  PASS     Terraform fmt                                                      0s
+  PASS     Terraform validate (aws)                                           4s
+  PASS     Terraform validate (gcp)                                           1s
+  PASS     Docker: PostgreSQL, LocalStack, fake-gcs-server, ClamAV            4s
+  PASS     Fresh test database (sug_verify)                                   0s
+  PASS     Migrations (test database sug_verify)                              1s
+  PASS     Scanner container                                                  1s
+  PASS     Full test suite (unit + integration + security; GCS = EMULATOR)    96s
+Overall: PASS

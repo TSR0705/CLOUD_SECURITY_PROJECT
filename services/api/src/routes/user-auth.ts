@@ -21,12 +21,22 @@ export const userAuthRoutes: FastifyPluginAsync<UserAuthRouteOptions> = async (
   const publicKeyPem = derivePublicKeyPem(jwtPrivateKeyPem);
   const authenticateUser = createAuthenticateUserHook(publicKeyPem);
 
+  const cookieSecureEnv = process.env.SUG_COOKIE_SECURE;
+  const cookieSecure = cookieSecureEnv !== undefined ? cookieSecureEnv !== 'false' : isProduction;
+
   const cookieOptions = {
     path: '/api/v1/auth',
     httpOnly: true,
-    secure: isProduction,
+    secure: cookieSecure,
     sameSite: 'strict' as const,
     maxAge: 7 * 24 * 60 * 60, // 7 days
+  };
+
+  const clearCookieOptions = {
+    path: cookieOptions.path,
+    httpOnly: cookieOptions.httpOnly,
+    secure: cookieOptions.secure,
+    sameSite: cookieOptions.sameSite,
   };
 
   /**
@@ -192,7 +202,7 @@ export const userAuthRoutes: FastifyPluginAsync<UserAuthRouteOptions> = async (
       const rotateResult = await userService.rotateRefreshToken(rawToken, request.id);
 
       if (!rotateResult.success) {
-        reply.clearCookie(REFRESH_COOKIE_NAME, { path: cookieOptions.path });
+        reply.clearCookie(REFRESH_COOKIE_NAME, clearCookieOptions);
 
         const detail = rotateResult.reuseDetected
           ? 'Refresh token reuse detected; all active sessions revoked'
@@ -250,7 +260,7 @@ export const userAuthRoutes: FastifyPluginAsync<UserAuthRouteOptions> = async (
         await userService.revokeRefreshToken(rawToken, request.id);
       }
 
-      reply.clearCookie(REFRESH_COOKIE_NAME, { path: cookieOptions.path });
+      reply.clearCookie(REFRESH_COOKIE_NAME, clearCookieOptions);
 
       return reply.status(200).send({ message: 'Logged out successfully' });
     },

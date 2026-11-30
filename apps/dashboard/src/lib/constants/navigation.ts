@@ -11,6 +11,7 @@ import {
   Users,
   Activity,
   Settings,
+  Building2,
 } from 'lucide-react';
 import type { NavGroup } from '../../types/navigation';
 
@@ -106,6 +107,22 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
         href: '/analytics',
         icon: BarChart3,
         description: 'Ingestion throughput, quarantine ratios, and scanner SLA trends',
+        implemented: true,
+      },
+    ],
+  },
+  {
+    id: 'platform-owner',
+    title: 'Platform Owner',
+    items: [
+      {
+        id: 'owner-console',
+        title: 'Customers & Platform',
+        href: '/admin',
+        icon: Building2,
+        description:
+          'Customer organizations, adoption, security events and operations across the platform',
+        requiredRoles: ['admin'],
         implemented: true,
       },
     ],

@@ -102,7 +102,9 @@ describe('Phase P15: YARA-X Integration & Rules DoD Test Suite', () => {
 
   beforeEach(async () => {
     await adminPool.query(
-      `DELETE FROM scan_jobs WHERE id NOT IN (SELECT scan_job_id FROM scan_results WHERE scan_job_id IS NOT NULL)`,
+      `DELETE FROM scan_jobs
+       WHERE id NOT IN (SELECT scan_job_id FROM scan_results WHERE scan_job_id IS NOT NULL)
+         AND id NOT IN (SELECT scan_job_id FROM security_decisions WHERE scan_job_id IS NOT NULL)`,
     );
     await adminPool.query(
       `UPDATE scan_jobs SET status = 'SUCCEEDED', finished_at = now() WHERE status IN ('QUEUED', 'RUNNING')`,
@@ -445,7 +447,9 @@ describe('Phase P15: YARA-X Integration & Rules DoD Test Suite', () => {
     // Build must pass once invalid rule is removed
     const recovery = runBuild();
     expect(recovery.status).toBe(0);
-  });
+    // Two complete `pnpm build` runs (rules gate + tsc -b) took 26 s on the Windows laptop, longer
+    // than the default 5 s test timeout. The assertions are unchanged.
+  }, 120_000);
 
   // ============================================================
   // 7. ScannerWorker End-to-End Integration & scan_results Persistence

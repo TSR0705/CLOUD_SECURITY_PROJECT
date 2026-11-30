@@ -77,18 +77,19 @@ describe('Phase P31: Dashboard Foundation & Core Architecture', () => {
       );
     }
 
-    it('enforces expected group structure (Workspace, Security Operations, Governance & Insights, Administration)', () => {
+    it('enforces expected group structure (Workspace, Security Operations, Governance & Insights, Platform Owner, Administration)', () => {
       const groupIds = NAVIGATION_GROUPS.map((g) => g.id);
       expect(groupIds).toEqual([
         'workspace',
         'security-operations',
         'governance-insights',
+        'platform-owner',
         'administration',
       ]);
-      expect(NAVIGATION_GROUPS.reduce((acc, g) => acc + g.items.length, 0)).toBe(12);
+      expect(NAVIGATION_GROUPS.reduce((acc, g) => acc + g.items.length, 0)).toBe(13);
     });
 
-    it('contains all 12 canonical routes with correct paths', () => {
+    it('contains all 13 canonical routes with correct paths', () => {
       const allHrefs = NAVIGATION_GROUPS.flatMap((g) => g.items.map((i) => i.href));
       expect(allHrefs).toEqual([
         '/overview',
@@ -100,15 +101,17 @@ describe('Phase P31: Dashboard Foundation & Core Architecture', () => {
         '/policies',
         '/audit',
         '/analytics',
+        '/admin',
         '/users',
         '/health',
         '/settings',
       ]);
     });
 
-    it('allows admin role to view all 12 navigation items', () => {
+    it('allows admin role to view all 13 navigation items', () => {
       const adminItems = getVisibleItems('admin');
-      expect(adminItems).toHaveLength(12);
+      expect(adminItems).toHaveLength(13);
+      expect(adminItems).toContain('owner-console');
       expect(adminItems).toContain('policies');
       expect(adminItems).toContain('storage');
       expect(adminItems).toContain('users');
@@ -124,6 +127,7 @@ describe('Phase P31: Dashboard Foundation & Core Architecture', () => {
       expect(analystItems).not.toContain('storage');
       expect(analystItems).not.toContain('users');
       expect(analystItems).not.toContain('health');
+      expect(analystItems).not.toContain('owner-console');
     });
 
     it('restricts auditor role to audit and public items', () => {

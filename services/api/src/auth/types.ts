@@ -63,6 +63,7 @@ export interface VerifyApiKeyResult {
     | 'KEY_REVOKED'
     | 'KEY_EXPIRED'
     | 'HMAC_MISMATCH'
+    | 'TENANT_SUSPENDED'
     | undefined;
 }
 
