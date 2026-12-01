@@ -13,6 +13,8 @@
 //   - the mobile navigation drawer: opens from the menu button, aria-expanded, focus moves in,
 //     Tab stays inside, Escape / backdrop / close button / link all close it, focus returns to the
 //     menu button, it does not reopen after navigation, widening to desktop closes it;
+//   - the public product page: navigation anchors, pause control for the hero animation, the four
+//     simulated outcomes, code tabs, the sign-up link, reduced motion and the mobile menu;
 //   - sign-in forms: empty submit shows field errors, credentials never land in the URL;
 //   - confirmation dialogs: open as dialogs, fit the viewport, take focus, close on Escape.
 // A fresh customer account is registered for the console checks (random password, never printed).
@@ -96,6 +98,18 @@ async function layoutProblems(page) {
     }
     return problems;
   });
+}
+
+// The product page has no form; wait until React has attached handlers to its buttons instead.
+async function landingReady(page) {
+  await page.waitForFunction(
+    () => {
+      const b = document.querySelector('#simulation button');
+      return b && Object.keys(b).some((k) => k.startsWith('__reactProps'));
+    },
+    null,
+    { timeout: 60000 },
+  );
 }
 
 async function newContext(browser, [w, h]) {
@@ -250,6 +264,84 @@ try {
         (await page.getByText('Password is required').isVisible()),
     );
     check('operator sign-in: no credentials in the URL', !/password|email=/.test(page.url()));
+    await ctx.close();
+  }
+
+  // ---- public product page: navigation, animation control, simulation, code sample
+  {
+    const ctx = await newContext(browser, [1440, 900]);
+    const page = await ctx.newPage();
+    await page.goto(`${WEB}/welcome`);
+    await settle(page, 300);
+    await landingReady(page);
+    const anchors = await page.evaluate(() =>
+      [...document.querySelectorAll('nav[aria-label="Main"] a[href^="#"]')].map(
+        (a) => !!document.querySelector(a.getAttribute('href')),
+      ),
+    );
+    check(
+      'landing: every navigation anchor has a target',
+      anchors.length >= 5 && anchors.every(Boolean),
+    );
+    check('landing: exactly one h1', (await page.locator('h1').count()) === 1);
+    await page.getByRole('button', { name: 'Pause animation' }).click();
+    check(
+      'landing: the hero animation can be paused',
+      await page.getByRole('button', { name: 'Play animation' }).isVisible(),
+    );
+    for (const [sample, status] of [
+      ['clean', 'PROMOTED'],
+      ['eicar', 'BLOCKED'],
+      ['renamed', 'IN_REVIEW'],
+      ['swapped', 'BLOCKED'],
+    ]) {
+      await page.locator(`input[name="sim-sample"][value="${sample}"]`).check();
+      await page.getByRole('button', { name: /^Run/ }).click();
+      await page
+        .locator('#simulation [role="status"]')
+        .filter({ hasText: status })
+        .waitFor({ timeout: 15000 })
+        .catch(() => {});
+      await page
+        .getByRole('button', { name: 'Run again' })
+        .waitFor({ timeout: 15000 })
+        .catch(() => {});
+      check(
+        `landing: simulation "${sample}" ends ${status}`,
+        (await page.locator('#simulation [role="status"]').textContent()) === status,
+      );
+    }
+    await page.getByRole('tab', { name: 'TypeScript' }).click();
+    check(
+      'landing: code tabs switch the sample',
+      /SugClient/.test(await page.locator('#code-panel').textContent()),
+    );
+    await page.getByRole('link', { name: 'Get started', exact: true }).click();
+    await page.waitForURL(/\/console\/signup$/, { timeout: 15000 }).catch(() => {});
+    check('landing: "Get started" opens console sign-up', page.url().endsWith('/console/signup'));
+    await ctx.close();
+  }
+  {
+    const ctx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: 'reduce',
+    });
+    const page = await ctx.newPage();
+    await page.goto(`${WEB}/welcome`);
+    await settle(page, 300);
+    await landingReady(page);
+    check(
+      'landing: reduced motion shows a finished state and no pause control',
+      (await page.getByText('PROMOTED · AES-256-GCM').isVisible()) &&
+        (await page.getByRole('button', { name: 'Pause animation' }).count()) === 0,
+    );
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    const menuOpen = await page.getByRole('button', { name: 'Close menu' }).isVisible();
+    await page.keyboard.press('Escape');
+    check(
+      'landing: mobile menu opens and closes with Escape',
+      menuOpen && (await page.getByRole('button', { name: 'Open menu' }).isVisible()),
+    );
     await ctx.close();
   }
 

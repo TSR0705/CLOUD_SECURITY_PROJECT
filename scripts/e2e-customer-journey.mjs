@@ -113,7 +113,7 @@ try {
   record('J1 / redirects a visitor to the public product page', a.url().endsWith('/welcome'));
   await shot(a, '01-landing');
 
-  await a.getByRole('link', { name: 'Start free' }).click();
+  await a.getByRole('link', { name: 'Get started', exact: true }).click();
   await a.waitForURL(/\/console\/signup$/);
   await a.getByLabel('Password').fill('short');
   const A = { name: 'Alice', email: `alice.${run}@example.test` };

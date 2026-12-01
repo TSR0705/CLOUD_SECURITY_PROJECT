@@ -109,6 +109,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Public product page (`/welcome`) redesigned** to the brand kit (`docs/marketing/`): an animated
+  hero in which files pass through the SUG gate and end PROMOTED, BLOCKED or IN_REVIEW as the real
+  pipeline would; a seven-step scroll story; capability cards; a labelled browser simulation of four
+  documented outcomes; real dashboard screenshots; cURL and TypeScript samples from the quick start;
+  trust-boundary diagram; developer-beta limits. Self-hosted Geist and Inter (SIL OFL), Motion (already
+  a dependency) for animation, reduced-motion and pause support, no new dependencies. Every claim on
+  the page is taken from the code or the evidence in `docs/`; nothing unimplemented is advertised.
+  `scripts/e2e-responsive.mjs` gained 11 landing checks.
 - Developer console and sign-in/sign-up pages restyled with the operator dashboard's components
   (sidebar shell, KPI cards, tables, confirmation dialogs instead of browser `confirm()`).
 - Course deliverables and design mock-ups moved out of the repository root into `docs/academic/` and
