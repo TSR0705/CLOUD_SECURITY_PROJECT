@@ -12,3 +12,16 @@
 *.ico binary
 *.zip binary
 *.tar.gz binary
+*.pptx binary
+*.xlsx binary
+*.bundle binary
+
+# Fonts and modern image formats. Without these, "* text eol=lf" above lets git rewrite CR LF
+# byte pairs inside the file on commit, which corrupts it (this broke the Vercel build).
+*.woff2 binary
+*.woff binary
+*.ttf binary
+*.otf binary
+*.eot binary
+*.webp binary
+*.avif binary
