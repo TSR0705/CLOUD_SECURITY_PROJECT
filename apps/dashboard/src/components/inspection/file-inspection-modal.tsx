@@ -12,6 +12,7 @@ import { X, ShieldCheck, ShieldAlert, Copy, Check, Loader2 } from 'lucide-react'
 import { threatsService } from '../../lib/api/threats-service';
 import { errorMessage } from '../../lib/api/client';
 import type { FileInspection } from '../../lib/types/domain';
+import { useDialogFocus } from '../../lib/hooks/use-dialog-focus';
 
 export interface InspectionAction {
   label: string;
@@ -51,6 +52,7 @@ export function FileInspectionModal({
     return () => window.removeEventListener('keydown', h);
   }, [onClose]);
 
+  useDialogFocus(!!fileId);
   if (!fileId) return null;
   const d = q.data;
   const eff = d?.effectiveDecision;
@@ -77,7 +79,7 @@ export function FileInspectionModal({
               {good ? <ShieldCheck className="h-5 w-5" /> : <ShieldAlert className="h-5 w-5" />}
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-semibold truncate">{d?.fileName ?? title}</h3>
+              <h2 className="text-base font-semibold truncate">{d?.fileName ?? title}</h2>
               <p className="text-xs font-mono text-neutral-400">
                 {d ? `${d.fileId} · ${d.status} · ${d.application.name}` : fileId}
               </p>
@@ -146,41 +148,45 @@ export function FileInspectionModal({
               {d.findings.length === 0 ? (
                 <p className="text-neutral-500">No findings yet.</p>
               ) : (
-                <table className="w-full text-left text-[11px]">
-                  <thead>
-                    <tr className="text-neutral-400 border-b border-[#242724]">
-                      <th className="py-1.5 pr-2">Check</th>
-                      <th className="pr-2">Engine</th>
-                      <th className="pr-2">Outcome</th>
-                      <th className="pr-2">Reason</th>
-                      <th className="pr-2">Severity</th>
-                      <th>Bound</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#1e221e]">
-                    {d.findings.map((f) => (
-                      <tr key={f.checkId}>
-                        <td className="py-1.5 pr-2 font-mono">{f.checkId}</td>
-                        <td className="pr-2 text-neutral-300">
-                          {f.engine}
-                          {f.engineVersion ? ` ${f.engineVersion}` : ''}
-                        </td>
-                        <td
-                          className={`pr-2 font-semibold ${f.outcome === 'PASS' ? 'text-[#24c875]' : f.outcome === 'FAIL' ? 'text-[#ef5555]' : 'text-[#e8b84c]'}`}
-                        >
-                          {f.outcome}
-                        </td>
-                        <td className="pr-2 font-mono text-neutral-300">{f.reasonCode ?? '—'}</td>
-                        <td className="pr-2 text-neutral-300">{f.severity}</td>
-                        <td
-                          className={f.boundToCurrentVersion ? 'text-[#24c875]' : 'text-[#ef5555]'}
-                        >
-                          {f.boundToCurrentVersion ? 'yes' : 'NO'}
-                        </td>
+                <div className="overflow-x-auto" tabIndex={0}>
+                  <table className="w-full text-left text-[11px]">
+                    <thead>
+                      <tr className="text-neutral-400 border-b border-[#242724]">
+                        <th className="py-1.5 pr-2">Check</th>
+                        <th className="pr-2">Engine</th>
+                        <th className="pr-2">Outcome</th>
+                        <th className="pr-2">Reason</th>
+                        <th className="pr-2">Severity</th>
+                        <th>Bound</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-[#1e221e]">
+                      {d.findings.map((f) => (
+                        <tr key={f.checkId}>
+                          <td className="py-1.5 pr-2 font-mono">{f.checkId}</td>
+                          <td className="pr-2 text-neutral-300">
+                            {f.engine}
+                            {f.engineVersion ? ` ${f.engineVersion}` : ''}
+                          </td>
+                          <td
+                            className={`pr-2 font-semibold ${f.outcome === 'PASS' ? 'text-[#24c875]' : f.outcome === 'FAIL' ? 'text-[#ef5555]' : 'text-[#e8b84c]'}`}
+                          >
+                            {f.outcome}
+                          </td>
+                          <td className="pr-2 font-mono text-neutral-300">{f.reasonCode ?? '—'}</td>
+                          <td className="pr-2 text-neutral-300">{f.severity}</td>
+                          <td
+                            className={
+                              f.boundToCurrentVersion ? 'text-[#24c875]' : 'text-[#ef5555]'
+                            }
+                          >
+                            {f.boundToCurrentVersion ? 'yes' : 'NO'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </Section>
 

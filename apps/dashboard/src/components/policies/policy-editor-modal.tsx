@@ -9,6 +9,7 @@ import React, { useEffect, useState } from 'react';
 import { X, Loader2, Save } from 'lucide-react';
 import { errorMessage } from '../../lib/api/client';
 import { useEscapeClose } from '../../lib/hooks/use-escape-close';
+import { useDialogFocus } from '../../lib/hooks/use-dialog-focus';
 
 export function PolicyEditorModal({
   open,
@@ -37,6 +38,7 @@ export function PolicyEditorModal({
   }, [open, document]);
 
   useEscapeClose(open, onClose, busy);
+  useDialogFocus(open);
   if (!open) return null;
 
   const save = async () => {
@@ -78,7 +80,7 @@ export function PolicyEditorModal({
       <div className="relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl border border-[#242724] bg-[#141614] shadow-2xl">
         <div className="flex items-start justify-between border-b border-[#242724] p-5">
           <div>
-            <h3 className="text-base font-bold text-white">Edit policy — {applicationName}</h3>
+            <h2 className="text-base font-bold text-white">Edit policy — {applicationName}</h2>
             <p className="mt-1 text-xs text-neutral-400">
               Based on v{baseVersion}. Saving creates v{baseVersion + 1}; existing upload sessions
               stay pinned to the version they were issued under.

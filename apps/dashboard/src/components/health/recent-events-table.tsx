@@ -112,8 +112,11 @@ export function RecentEventsTable({ pageSize = 5, className }: RecentEventsTable
       </CardHeader>
 
       <CardContent className="p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs" aria-label="Recent System Events Table">
+        <div className="overflow-x-auto" tabIndex={0}>
+          <table
+            className="w-full min-w-[640px] text-left text-xs"
+            aria-label="Recent System Events Table"
+          >
             <thead>
               <tr className="border-b border-[#242724] text-neutral-400 font-semibold select-none">
                 <th scope="col" className="pb-3 font-semibold">

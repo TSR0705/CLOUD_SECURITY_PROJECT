@@ -13,7 +13,10 @@ export const panelTitle = 'text-sm font-semibold text-white';
 
 /** Table classes from the User Management table. */
 export const tbl = {
-  table: 'w-full text-left border-collapse',
+  /** Data tables keep a 30rem minimum and scroll inside an overflow-x-auto wrapper on narrower screens instead of squashing their columns. */
+  table: 'w-full min-w-[30rem] text-left border-collapse',
+  /** Two-column label/value tables that should wrap instead of scrolling. */
+  tableFluid: 'w-full text-left border-collapse',
   headRow:
     'border-b border-[#242724] text-[11px] font-semibold text-neutral-400 uppercase tracking-wider',
   th: 'py-3 px-3',

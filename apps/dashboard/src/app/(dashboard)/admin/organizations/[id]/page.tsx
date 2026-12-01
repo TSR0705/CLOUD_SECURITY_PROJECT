@@ -32,6 +32,7 @@ import {
   useAdmin,
   when,
 } from '../../admin-ui';
+import { useDialogFocus } from '../../../../../lib/hooks/use-dialog-focus';
 
 interface Detail {
   id: string;
@@ -94,6 +95,7 @@ function StatusDialog({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+  useDialogFocus(open);
   if (!open) return null;
   const confirm = async () => {
     setBusy(true);
@@ -133,9 +135,9 @@ function StatusDialog({
               )}
             </div>
             <div>
-              <h3 id="org-status-title" className="text-base font-semibold text-white">
+              <h2 id="org-status-title" className="text-base font-semibold text-white">
                 {suspend ? 'Suspend Organization' : 'Reactivate Organization'}
-              </h3>
+              </h2>
               <p className="text-xs text-neutral-400">Recorded in the audit log</p>
             </div>
           </div>
@@ -314,7 +316,7 @@ function Content() {
                 <h2 className="text-base font-semibold text-white">Members</h2>
                 <TotalChip n={data.members.length} />
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0}>
                 <table className={tbl.table}>
                   <thead>
                     <tr className={tbl.headRow}>
@@ -350,7 +352,7 @@ function Content() {
                 <h2 className="text-base font-semibold text-white">Projects</h2>
                 <TotalChip n={data.projects.length} />
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0}>
                 <table className={tbl.table}>
                   <thead>
                     <tr className={tbl.headRow}>
@@ -396,7 +398,7 @@ function Content() {
               </h2>
               <TotalChip n={data.recentProblemFiles.length} />
             </div>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
               <table className={tbl.table}>
                 <thead>
                   <tr className={tbl.headRow}>

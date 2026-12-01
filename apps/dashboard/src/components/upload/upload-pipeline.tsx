@@ -95,7 +95,7 @@ export function UploadPipeline({
         className,
       )}
     >
-      <h3 className="text-base font-semibold text-white tracking-tight mb-5">Upload Pipeline</h3>
+      <h2 className="text-base font-semibold text-white tracking-tight mb-5">Upload Pipeline</h2>
 
       <div className="w-full px-1 sm:px-2">
         <div className="relative w-full">

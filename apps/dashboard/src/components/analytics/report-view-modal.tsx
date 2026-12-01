@@ -7,6 +7,7 @@ import { Button } from '../ui/button';
 import { analyticsService } from '../../lib/api/analytics-service';
 import { errorMessage } from '../../lib/api/client';
 import type { ReportItem } from '../../lib/types/domain';
+import { useDialogFocus } from '../../lib/hooks/use-dialog-focus';
 
 export interface ReportViewModalProps {
   report: ReportItem | null;
@@ -30,6 +31,7 @@ export function ReportViewModal({ report, isOpen, onClose, onDownload }: ReportV
     enabled: isOpen && !!report,
   });
 
+  useDialogFocus(isOpen && !!report);
   if (!isOpen || !report) return null;
   const d = detail.data;
 
@@ -52,9 +54,9 @@ export function ReportViewModal({ report, isOpen, onClose, onDownload }: ReportV
               <FileText className="h-5 w-5" />
             </div>
             <div>
-              <h3 id="report-view-title" className="text-base font-semibold text-white">
+              <h2 id="report-view-title" className="text-base font-semibold text-white">
                 {report.name}
-              </h3>
+              </h2>
               <p className="text-xs font-mono text-neutral-400">ID: {report.id}</p>
             </div>
           </div>

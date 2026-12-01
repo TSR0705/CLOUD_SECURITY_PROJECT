@@ -120,32 +120,36 @@ function CountTable({
           rows={rows.map((r) => [r.key, r.count])}
         />
       </div>
-      <table className={tbl.table}>
-        <thead>
-          <tr className={tbl.headRow}>
-            <th className={tbl.th}>{label}</th>
-            <th className={`${tbl.th} text-right`}>Count</th>
-          </tr>
-        </thead>
-        <tbody className={tbl.body}>
-          {rows.length === 0 ? (
-            <tr>
-              <td colSpan={2} className={tbl.empty}>
-                {empty}
-              </td>
+      <div className="overflow-x-auto" tabIndex={0}>
+        <table className={tbl.tableFluid}>
+          <thead>
+            <tr className={tbl.headRow}>
+              <th className={tbl.th}>{label}</th>
+              <th className={`${tbl.th} text-right`}>Count</th>
             </tr>
-          ) : (
-            rows.map((r) => (
-              <tr key={r.key} className={tbl.row}>
-                <td className={`${tbl.td} font-mono text-neutral-300`}>{r.label}</td>
-                <td className={`${tbl.td} text-right font-mono text-white`}>
-                  {r.count.toLocaleString()}
+          </thead>
+          <tbody className={tbl.body}>
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={2} className={tbl.empty}>
+                  {empty}
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              rows.map((r) => (
+                <tr key={r.key} className={tbl.row}>
+                  <td className={`${tbl.td} font-mono text-neutral-300 [overflow-wrap:anywhere]`}>
+                    {r.label}
+                  </td>
+                  <td className={`${tbl.td} text-right font-mono text-white`}>
+                    {r.count.toLocaleString()}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -426,7 +430,7 @@ function Content() {
               {when(ops.data.lastSuccess.promotion)}
             </div>
           </div>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className={tbl.table}>
               <thead>
                 <tr className={tbl.headRow}>

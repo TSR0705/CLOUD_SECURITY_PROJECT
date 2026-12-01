@@ -72,7 +72,7 @@ export function ScanTrendChart({ trend, className, onRefresh }: ScanTrendChartPr
       )}
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-white tracking-tight">Scan Trend</h3>
+        <h2 className="text-sm font-semibold text-white tracking-tight">Scan Trend</h2>
         <div className="flex items-center gap-1">
           <div className="relative">
             <button

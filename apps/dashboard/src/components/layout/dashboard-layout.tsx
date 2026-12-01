@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ShieldOff } from 'lucide-react';
 import { NAVIGATION_GROUPS } from '../../lib/constants/navigation';
 import { TopHeader } from './top-header';
 import { Sidebar } from './sidebar';
-import { MobileDrawer } from './mobile-drawer';
+import { MobileDrawer, MOBILE_NAV_ID } from './mobile-drawer';
 import { useAuth } from '../../lib/auth/context';
 import { cn } from '../../lib/utils';
 
@@ -26,7 +26,14 @@ export function DashboardLayout({ children, className }: DashboardLayoutProps) {
   const denied = Boolean(
     user && navItem?.requiredRoles?.length && !navItem.requiredRoles.includes(user.role),
   );
+  // Single source of truth for the mobile navigation drawer.
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const openDrawer = useCallback(() => setMobileDrawerOpen(true), []);
+  const closeDrawer = useCallback(() => setMobileDrawerOpen(false), []);
+  // Close it after a route change (only when the path actually changes, not on every render).
+  useEffect(() => {
+    setMobileDrawerOpen(false);
+  }, [pathname]);
 
   // Authentication guard: redirect to /login if unauthenticated
   useEffect(() => {
@@ -58,8 +65,18 @@ export function DashboardLayout({ children, className }: DashboardLayoutProps) {
         className,
       )}
     >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-xl focus:bg-[#d2f84b] focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-black"
+      >
+        Skip to main content
+      </a>
       {/* Global Top Header */}
-      <TopHeader onOpenMobileDrawer={() => setMobileDrawerOpen(true)} />
+      <TopHeader
+        onOpenMobileDrawer={openDrawer}
+        mobileDrawerOpen={mobileDrawerOpen}
+        mobileDrawerId={MOBILE_NAV_ID}
+      />
 
       {/* Main Grid Frame: Left Sidebar + Page Content Canvas */}
       <div className="flex flex-1 min-h-0 gap-3 sm:gap-4 lg:gap-5 mt-1 overflow-hidden">
@@ -70,6 +87,7 @@ export function DashboardLayout({ children, className }: DashboardLayoutProps) {
         <main
           id="main-content"
           role="main"
+          tabIndex={0}
           className="flex-1 h-full min-h-0 overflow-y-auto overflow-x-hidden min-w-0 pr-1 pb-6 scroll-smooth"
         >
           {denied ? (
@@ -97,7 +115,7 @@ export function DashboardLayout({ children, className }: DashboardLayoutProps) {
       </div>
 
       {/* Responsive Mobile Navigation Drawer */}
-      <MobileDrawer open={mobileDrawerOpen} onClose={() => setMobileDrawerOpen(false)} />
+      <MobileDrawer open={mobileDrawerOpen} onClose={closeDrawer} />
     </div>
   );
 }

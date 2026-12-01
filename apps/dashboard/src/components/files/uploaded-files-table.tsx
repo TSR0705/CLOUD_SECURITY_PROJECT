@@ -103,7 +103,7 @@ export function UploadedFilesTable({
       {/* Table Scroll Surface */}
       <div className="overflow-x-auto min-h-[360px]">
         <table
-          className="w-full border-collapse text-left text-xs"
+          className="w-full min-w-[640px] border-collapse text-left text-xs"
           data-testid="uploaded-files-table"
         >
           <thead>

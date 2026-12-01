@@ -38,6 +38,7 @@ export default function ConsoleLoginPage() {
       }
     >
       <form
+        method="post"
         className="space-y-4"
         onSubmit={async (e) => {
           e.preventDefault();
@@ -81,7 +82,10 @@ export default function ConsoleLoginPage() {
         <AuthSubmit busy={busy}>Sign In</AuthSubmit>
         <p className="text-center text-xs text-neutral-400">
           New to SUG?{' '}
-          <Link className="text-[#d2f84b] hover:underline" href="/console/signup">
+          <Link
+            className="text-[#d2f84b] underline underline-offset-2 hover:text-[#e2fa6c]"
+            href="/console/signup"
+          >
             Create a free developer account
           </Link>
         </p>

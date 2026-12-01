@@ -13,6 +13,7 @@ import { errorMessage } from '../../lib/api/client';
 import { useAuth } from '../../lib/auth/context';
 import type { QuarantineFile } from '../../lib/types/domain';
 import { useEscapeClose } from '../../lib/hooks/use-escape-close';
+import { useDialogFocus } from '../../lib/hooks/use-dialog-focus';
 
 export interface QuarantineReleaseModalProps {
   open: boolean;
@@ -38,6 +39,7 @@ export function QuarantineReleaseModal({
   >(null);
 
   useEscapeClose(open, onClose, busy);
+  useDialogFocus(open && files.length > 0);
   if (!open || files.length === 0) return null;
   const isAuthorized = hasRole(['admin', 'analyst']);
   const eligible = files.filter(
@@ -83,7 +85,7 @@ export function QuarantineReleaseModal({
         <div className="w-full max-w-md space-y-4 rounded-2xl border border-[#ef5555]/40 bg-[#141614] p-6">
           <div className="flex items-center gap-3 text-[#ef5555]">
             <AlertTriangle className="h-5 w-5" />
-            <h3 className="text-base font-bold text-white">Access Denied</h3>
+            <h2 className="text-base font-bold text-white">Access Denied</h2>
           </div>
           <p className="text-xs text-neutral-300">
             Only administrators and analysts can review quarantined files.
@@ -116,9 +118,9 @@ export function QuarantineReleaseModal({
               <ShieldAlert className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">
+              <h2 className="text-base font-bold text-white">
                 {verb} {files.length > 1 ? `${files.length} files` : 'Quarantined File'}
-              </h3>
+              </h2>
               <p className="text-xs text-neutral-400">
                 Human review — creates a superseding, audited decision
               </p>

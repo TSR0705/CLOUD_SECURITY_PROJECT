@@ -17,10 +17,14 @@ export function LoadingBlock({
   return (
     <div
       className={cn(
-        'flex items-center justify-center gap-2 rounded-2xl border border-[#242724] bg-[#141614] text-xs text-neutral-400',
+        'flex min-h-[var(--loading-h)] items-center justify-center gap-2 rounded-2xl border border-[#242724] bg-[#141614] text-xs text-neutral-400',
+        // A page-level placeholder stands in for KPI cards and charts that stack into a very tall
+        // column on phones. Filling most of the screen there keeps the content below it out of view
+        // until the data arrives, so nothing visible jumps (measured CLS on phones was 0.2-0.33).
+        height >= 300 && 'max-sm:min-h-[85dvh]',
         className,
       )}
-      style={{ minHeight: height }}
+      style={{ '--loading-h': `${height}px` } as React.CSSProperties}
       role="status"
     >
       <Loader2 className="h-4 w-4 animate-spin text-[#d2f84b]" />

@@ -71,7 +71,7 @@ export function RecentSecurityEvents({
       {/* Header */}
       <div className="flex items-center justify-between pb-4">
         <div className="flex items-baseline gap-2.5">
-          <h3 className="text-sm font-semibold text-white">Recent Security Events</h3>
+          <h2 className="text-sm font-semibold text-white">Recent Security Events</h2>
           <span className="text-xs text-neutral-400 font-normal">
             Total ({TF_TOTAL_LABEL[timeframe]}): {total.toLocaleString()}
           </span>
@@ -114,8 +114,8 @@ export function RecentSecurityEvents({
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
+      <div className="overflow-x-auto" tabIndex={0}>
+        <table className="w-full min-w-[32rem] text-left text-xs">
           <thead>
             <tr className="border-b border-[#222522] text-neutral-400 font-medium">
               <th className="pb-3 font-medium">Time</th>

@@ -35,7 +35,7 @@ export function ProcessingOperationsChart({
   const bar = (p: SeriesPoint, i: number, color: string) => (
     <div
       key={`${p.label}-${i}`}
-      className={cn('w-1.5 rounded-xs transition-colors', color)}
+      className={cn('w-1.5 min-w-px shrink rounded-xs transition-colors', color)}
       style={{ height: `${p.value > 0 ? h(p.value) : 3}px` }}
       title={`${p.label}: ${p.value.toLocaleString()} operation(s)`}
     />
@@ -49,7 +49,7 @@ export function ProcessingOperationsChart({
       )}
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-white tracking-tight">Processing Operations</h3>
+        <h2 className="text-sm font-semibold text-white tracking-tight">Processing Operations</h2>
         <ChartMenu
           label="Processing Operations"
           onRefresh={onRefresh}
@@ -68,8 +68,8 @@ export function ProcessingOperationsChart({
         pipeline operations · last {series.length} days
       </div>
 
-      <div className="relative mt-8 flex h-32 items-end justify-between gap-1 px-1">
-        <div className="relative flex items-end gap-1">
+      <div className="relative mt-8 flex h-32 min-w-0 items-end justify-between gap-0.5 px-1 sm:gap-1">
+        <div className="relative flex min-w-0 items-end gap-0.5 sm:gap-1">
           <span
             className="absolute -top-6 right-0 text-xs font-bold text-neutral-300"
             title={`Share of operations in the first ${early.length} days`}
@@ -78,7 +78,7 @@ export function ProcessingOperationsChart({
           </span>
           {early.map((p, i) => bar(p, i, 'bg-white/95'))}
         </div>
-        <div className="relative flex flex-1 items-end justify-end gap-1">
+        <div className="relative flex min-w-0 flex-1 items-end justify-end gap-0.5 sm:gap-1">
           <div
             className="absolute -top-6 right-0 flex items-center gap-1.5"
             title={`Share of operations in the last ${recent.length} days`}

@@ -156,9 +156,9 @@ export function SystemInfoPanel({
           <Shield className="h-8 w-8 text-[#d2f84b] stroke-[2.2]" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="text-base sm:text-lg font-bold text-white tracking-tight truncate">
+          <h2 className="text-base sm:text-lg font-bold text-white tracking-tight truncate">
             {info.name}
-          </h3>
+          </h2>
           <p className="text-xs text-neutral-400 mt-0.5 truncate">{info.tagline}</p>
           <span className="mt-1.5 inline-block rounded-full bg-[#d2f84b] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#0b0c0b]">
             {info.version}

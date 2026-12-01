@@ -33,7 +33,7 @@ export function UploadActivityChart({ months, className, onRefresh }: UploadActi
       )}
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-white tracking-tight">Upload Activity</h3>
+        <h2 className="text-sm font-semibold text-white tracking-tight">Upload Activity</h2>
         <ChartMenu
           label="Upload Activity"
           onRefresh={onRefresh}

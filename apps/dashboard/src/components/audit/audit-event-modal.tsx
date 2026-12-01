@@ -10,6 +10,7 @@ import { X, Copy, Check, ShieldCheck, ShieldAlert, Loader2, Link2 } from 'lucide
 import { auditService } from '../../lib/api/audit-service';
 import { errorMessage } from '../../lib/api/client';
 import type { AuditLogEntry, AuditVerifyResult } from '../../lib/types/domain';
+import { useDialogFocus } from '../../lib/hooks/use-dialog-focus';
 
 export interface AuditEventModalProps {
   log: AuditLogEntry | null;
@@ -40,6 +41,7 @@ export function AuditEventModal({ log, isOpen, onClose, canVerify = true }: Audi
     return () => window.removeEventListener('keydown', h);
   }, [isOpen, onClose]);
 
+  useDialogFocus(isOpen && !!log);
   if (!isOpen || !log) return null;
 
   const copy = (k: string, v: string) => {
@@ -75,9 +77,9 @@ export function AuditEventModal({ log, isOpen, onClose, canVerify = true }: Audi
         <div className="flex items-start justify-between border-b border-[#242724] pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <h3 id="audit-event-title" className="text-base font-semibold">
+              <h2 id="audit-event-title" className="text-base font-semibold">
                 {log.event}
-              </h3>
+              </h2>
               <span
                 className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${SEV[log.severity] ?? SEV.Info}`}
               >

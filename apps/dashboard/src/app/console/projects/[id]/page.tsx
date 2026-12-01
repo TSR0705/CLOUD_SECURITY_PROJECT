@@ -188,7 +188,7 @@ function Keys({ project }: { project: Project }) {
           <h2 className="text-base font-semibold text-white">Keys</h2>
           <TotalChip n={keys?.length ?? 0} />
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0}>
           <table className={tbl.table}>
             <thead>
               <tr className={tbl.headRow}>
@@ -400,30 +400,34 @@ function Policy({ project, reload }: { project: Project; reload: () => Promise<v
           </p>
         )}
         <div className="mt-6 flex items-center gap-2.5">
-          <h3 className="text-sm font-semibold text-white">History</h3>
+          <h2 className="text-sm font-semibold text-white">History</h2>
           <TotalChip n={versions.length} />
         </div>
-        <table className={`${tbl.table} mt-2`}>
-          <thead>
-            <tr className={tbl.headRow}>
-              <th className={tbl.th}>Version</th>
-              <th className={tbl.th}>SHA-256</th>
-              <th className={tbl.th}>Created</th>
-            </tr>
-          </thead>
-          <tbody className={tbl.body}>
-            {versions.map((v) => (
-              <tr key={v.version} className={tbl.row}>
-                <td className={tbl.td}>
-                  <span className="mr-2 font-mono text-white">v{v.version}</span>
-                  {v.active && <Pill value="active" />}
-                </td>
-                <td className={`${tbl.td} font-mono text-neutral-400`}>{v.sha256.slice(0, 12)}…</td>
-                <td className={`${tbl.td} font-mono text-neutral-400`}>{when(v.createdAt)}</td>
+        <div className="mt-2 overflow-x-auto">
+          <table className={tbl.table}>
+            <thead>
+              <tr className={tbl.headRow}>
+                <th className={tbl.th}>Version</th>
+                <th className={tbl.th}>SHA-256</th>
+                <th className={tbl.th}>Created</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className={tbl.body}>
+              {versions.map((v) => (
+                <tr key={v.version} className={tbl.row}>
+                  <td className={tbl.td}>
+                    <span className="mr-2 font-mono text-white">v{v.version}</span>
+                    {v.active && <Pill value="active" />}
+                  </td>
+                  <td className={`${tbl.td} font-mono text-neutral-400`}>
+                    {v.sha256.slice(0, 12)}…
+                  </td>
+                  <td className={`${tbl.td} font-mono text-neutral-400`}>{when(v.createdAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Panel>
     </div>
   );
@@ -489,7 +493,7 @@ function Files({ project }: { project: Project }) {
       <p className="mt-3 text-xs text-neutral-400">
         Everything uploaded through this project&apos;s API keys, newest first.
       </p>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0}>
         <table className={tbl.table}>
           <thead>
             <tr className={tbl.headRow}>

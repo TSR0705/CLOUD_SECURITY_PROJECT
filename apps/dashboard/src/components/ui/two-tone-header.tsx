@@ -57,7 +57,7 @@ export function TwoToneHeader({
         className,
       )}
     >
-      <div>
+      <div className="min-w-0">
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center flex-wrap gap-x-2">
           {primary && <span>{primary}</span>}
           {accent && <span className="text-[#d2f84b]">{accent}</span>}
@@ -65,7 +65,11 @@ export function TwoToneHeader({
         <p className="text-xs sm:text-sm text-neutral-400 mt-1">{subtitle}</p>
       </div>
 
-      {actions && <div className="flex items-center gap-3 shrink-0">{actions}</div>}
+      {actions && (
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3 sm:shrink-0">
+          {actions}
+        </div>
+      )}
     </div>
   );
 }

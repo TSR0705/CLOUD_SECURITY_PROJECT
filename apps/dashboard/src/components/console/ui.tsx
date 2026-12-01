@@ -8,7 +8,7 @@
  *   - inputs and buttons: the Add User form and the owner-console action buttons
  *   - confirmation dialog: the Delete User dialog
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -18,6 +18,7 @@ import {
   LayoutDashboard,
   Loader2,
   LogOut,
+  Menu,
   ShieldCheck,
   Users,
   X,
@@ -25,6 +26,8 @@ import {
 import { useConsole } from '../../lib/console/context';
 import { cn } from '../../lib/utils';
 import { SidebarItem } from '../layout/sidebar-item';
+import { DrawerBrand, DrawerLink, NavDrawer } from '../layout/nav-drawer';
+import { useDialogFocus } from '../../lib/hooks/use-dialog-focus';
 import { Tooltip } from '../ui/tooltip';
 import { Button } from '../ui/button';
 import { panel, StatusPill } from '../ui/data-kit';
@@ -142,7 +145,10 @@ export function Pill({ value }: { value: string | null | undefined }) {
 /** Code sample block, using the dashboard's input surface. */
 export function CodeBlock({ children }: { children: string }) {
   return (
-    <pre className="overflow-x-auto rounded-xl border border-[#242724] bg-[#0e100e] p-4 font-mono text-[11px] leading-relaxed text-neutral-200">
+    <pre
+      tabIndex={0}
+      className="overflow-x-auto rounded-xl border border-[#242724] bg-[#0e100e] p-4 font-mono text-[11px] leading-relaxed text-neutral-200"
+    >
       <code>{children}</code>
     </pre>
   );
@@ -216,6 +222,7 @@ export function ConfirmDialog({
   useEffect(() => {
     if (open) setError(null);
   }, [open]);
+  useDialogFocus(open);
   if (!open) return null;
   const confirm = async () => {
     setBusy(true);
@@ -255,9 +262,9 @@ export function ConfirmDialog({
               {danger ? <AlertTriangle className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
             </div>
             <div>
-              <h3 id="console-confirm-title" className="text-base font-semibold text-white">
+              <h2 id="console-confirm-title" className="text-base font-semibold text-white">
                 {title}
-              </h3>
+              </h2>
               <p className="text-xs text-neutral-400">{subtitle}</p>
             </div>
           </div>
@@ -361,6 +368,12 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
+  // Mobile navigation drawer (below lg the icon rail is hidden, as in the operator dashboard).
+  const [navOpen, setNavOpen] = useState(false);
+  const closeNav = useCallback(() => setNavOpen(false), []);
+  useEffect(() => {
+    setNavOpen(false);
+  }, [pathname]);
 
   // Project and file pages belong to Overview in the navigation.
   const isActive = (href: string) =>
@@ -376,8 +389,15 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
         setProfileOpen(false);
       }
     }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setProfileOpen(false);
+    }
     document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
   }, []);
 
   const signOut = async () => {
@@ -399,18 +419,37 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="h-dvh w-full overflow-hidden bg-[#0b0c0b] bg-dotted-grid text-neutral-100 flex flex-col px-3 pt-2 sm:px-4 lg:px-5 lg:pt-3 antialiased selection:bg-[#d2f84b] selection:text-[#0a0b0a]">
-      <header className="relative flex h-14 w-full shrink-0 items-center justify-between select-none z-40">
-        <Link
-          href="/console"
-          className="flex items-center gap-3 group outline-none"
-          aria-label="Developer console home"
-        >
-          <BrandMark />
-          <span className="whitespace-nowrap text-sm sm:text-base font-semibold tracking-tight text-white">
-            <span className="sm:hidden">SUG</span>
-            <span className="hidden sm:inline">Secure Upload Gateway</span>
-          </span>
-        </Link>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-xl focus:bg-[#d2f84b] focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-black"
+      >
+        Skip to main content
+      </a>
+      <header className="relative flex h-14 w-full shrink-0 items-center justify-between gap-3 select-none z-40">
+        <div className="flex min-w-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setNavOpen(true)}
+            aria-label="Open navigation"
+            aria-haspopup="dialog"
+            aria-expanded={navOpen}
+            aria-controls="console-mobile-navigation"
+            className="lg:hidden flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#151715] border border-[#242724] text-neutral-300 hover:text-white hover:bg-[#1a1d1a] transition-colors"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <Link
+            href="/console"
+            className="flex min-w-0 items-center gap-3 group outline-none"
+            aria-label="Developer console home"
+          >
+            <BrandMark />
+            <span className="whitespace-nowrap text-sm sm:text-base font-semibold tracking-tight text-white">
+              <span className="sm:hidden">SUG</span>
+              <span className="hidden sm:inline">Secure Upload Gateway</span>
+            </span>
+          </Link>
+        </div>
 
         <div className="flex items-center gap-3">
           {me && me.organizations.length > 0 && (
@@ -504,7 +543,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
       <div className="flex flex-1 min-h-0 gap-3 sm:gap-4 lg:gap-5 mt-1 overflow-hidden">
         <aside
           aria-label="Console Navigation"
-          className="relative flex flex-col items-center w-14 shrink-0 min-h-0 pt-4 pb-3 select-none z-30"
+          className="relative hidden lg:flex flex-col items-center w-14 shrink-0 min-h-0 pt-4 pb-3 select-none z-30"
         >
           <nav
             className="flex flex-1 min-h-0 flex-col items-center gap-2.5 w-full overflow-y-auto overflow-x-hidden no-scrollbar py-1"
@@ -552,6 +591,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
         <main
           id="main-content"
           role="main"
+          tabIndex={0}
           className="flex-1 h-full min-h-0 overflow-y-auto overflow-x-hidden min-w-0 pr-1 pb-6 scroll-smooth"
         >
           {org?.status === 'suspended' && (
@@ -563,6 +603,41 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
+
+      <NavDrawer
+        id="console-mobile-navigation"
+        open={navOpen}
+        onClose={closeNav}
+        label="Developer console navigation"
+        header={<DrawerBrand title="Developer Console" />}
+        footer={
+          <button
+            type="button"
+            onClick={() => {
+              closeNav();
+              void signOut();
+            }}
+            className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-red-400 transition-colors hover:bg-[#201515] hover:text-red-300 cursor-pointer"
+          >
+            <LogOut className="h-4 w-4" />
+            <span>Sign Out</span>
+          </button>
+        }
+      >
+        <div className="space-y-1">
+          {CONSOLE_NAV.map((item) => (
+            <DrawerLink
+              key={item.id}
+              href={item.href}
+              icon={item.icon}
+              active={isActive(item.href)}
+              onNavigate={closeNav}
+            >
+              {item.title}
+            </DrawerLink>
+          ))}
+        </div>
+      </NavDrawer>
     </div>
   );
 }

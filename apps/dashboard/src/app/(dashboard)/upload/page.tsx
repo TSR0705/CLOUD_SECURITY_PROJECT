@@ -205,13 +205,13 @@ export default function UploadPage() {
         subtitle="Upload, scan and secure your files."
         actions={
           uploadApps.length > 1 ? (
-            <label className="flex items-center gap-2 text-xs text-neutral-400">
-              <span>Application</span>
+            <label className="flex w-full min-w-0 items-center gap-2 text-xs text-neutral-400 sm:w-auto">
+              <span className="shrink-0">Application</span>
               <select
                 value={appId}
                 onChange={(e) => setAppId(e.target.value)}
                 disabled={isUploading}
-                className="rounded-lg border border-[#242724] bg-[#191b19] px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#d2f84b]"
+                className="min-w-0 flex-1 truncate rounded-lg border border-[#242724] bg-[#191b19] px-2.5 py-2 text-xs text-white outline-none focus:border-[#d2f84b] sm:max-w-[22rem] sm:flex-none"
               >
                 {uploadApps.map((a) => (
                   <option key={a.id} value={a.id}>

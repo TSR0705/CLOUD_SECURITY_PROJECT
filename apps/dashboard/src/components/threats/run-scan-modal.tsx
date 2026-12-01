@@ -13,6 +13,7 @@ import { threatsService } from '../../lib/api/threats-service';
 import { errorMessage } from '../../lib/api/client';
 import { GatewayUploadModal } from '../upload/gateway-upload-modal';
 import { useEscapeClose } from '../../lib/hooks/use-escape-close';
+import { useDialogFocus } from '../../lib/hooks/use-dialog-focus';
 
 export interface RunScanModalProps {
   open: boolean;
@@ -44,6 +45,7 @@ export function RunScanModal({ open, onClose, canOperate }: RunScanModalProps) {
     );
   }
   useEscapeClose(open && !uploadOpen, onClose, busyId !== null);
+  useDialogFocus(open && !uploadOpen);
   if (!open) return null;
 
   const rescan = async (id: string) => {
@@ -73,7 +75,7 @@ export function RunScanModal({ open, onClose, canOperate }: RunScanModalProps) {
               <Radar className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">Run Scan</h3>
+              <h2 className="text-base font-bold text-white">Run Scan</h2>
               <p className="text-xs text-neutral-400">
                 ClamAV · YARA-X · archive and format checks (all engines always run)
               </p>

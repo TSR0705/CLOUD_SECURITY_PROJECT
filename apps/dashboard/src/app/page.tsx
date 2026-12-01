@@ -1,7 +1,9 @@
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 
-export default async function DashboardRootPage() {
+// Lives outside the (dashboard) route group so the operator layout's client-side sign-in redirect
+// cannot run before this server redirect (visitors at / were sent to /login instead of /welcome).
+export default async function RootPage() {
   const cookieStore = await cookies();
   const refreshToken = cookieStore.get('sug_refresh_token');
 

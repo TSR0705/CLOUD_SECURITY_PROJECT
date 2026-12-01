@@ -140,7 +140,7 @@ export default function PoliciesPage() {
           {/* Active policy */}
           <div className="rounded-2xl border border-[#242724] bg-[#141614] p-5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-white">Active Policy</h3>
+              <h2 className="text-sm font-semibold text-white">Active Policy</h2>
               <select
                 value={appId}
                 onChange={(e) => setAppId(e.target.value)}
@@ -246,7 +246,7 @@ export default function PoliciesPage() {
           {/* Version history */}
           <div className="rounded-2xl border border-[#242724] bg-[#141614] p-5 lg:col-span-2">
             <div className="flex items-baseline justify-between">
-              <h3 className="text-sm font-semibold text-white">Version History</h3>
+              <h2 className="text-sm font-semibold text-white">Version History</h2>
               <span className="text-xs text-neutral-400">
                 {versions.data ? `${versions.data.versions.length} version(s)` : ''}
               </span>

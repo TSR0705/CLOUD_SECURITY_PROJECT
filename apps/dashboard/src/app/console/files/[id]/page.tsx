@@ -164,7 +164,7 @@ function Detail() {
           <h2 className="text-base font-semibold text-white">Checks</h2>
           <TotalChip n={f.findings.length} />
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0}>
           <table className={tbl.table}>
             <thead>
               <tr className={tbl.headRow}>
@@ -213,7 +213,7 @@ function Detail() {
           <h2 className="text-base font-semibold text-white">Trusted Storage</h2>
           <TotalChip n={f.storage.length} />
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0}>
           <table className={tbl.table}>
             <thead>
               <tr className={tbl.headRow}>

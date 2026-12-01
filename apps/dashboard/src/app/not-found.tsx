@@ -1,30 +1,35 @@
 import Link from 'next/link';
-import { ArrowLeft, FileQuestion } from 'lucide-react';
-import { Button } from '../components/ui/button';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/card';
+import { FileQuestion } from 'lucide-react';
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-[50vh] w-full items-center justify-center p-4">
-      <Card className="max-w-md border-[var(--color-border)] bg-[var(--color-surface)] shadow-lg text-center">
-        <CardHeader className="flex flex-col items-center">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-surface-hover)] border border-[var(--color-border)] text-[var(--color-text-secondary)] mb-2">
-            <FileQuestion className="h-5 w-5" />
-          </div>
-          <CardTitle className="text-base font-semibold">404 — Endpoint Not Found</CardTitle>
-          <CardDescription>
-            The requested control plane screen or resource path does not exist.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Link href="/overview" className="block">
-            <Button variant="accent" size="sm" className="w-full gap-2">
-              <ArrowLeft className="h-4 w-4" />
-              <span>Return to Overview</span>
-            </Button>
+    <main
+      id="main-content"
+      className="flex min-h-dvh w-full items-center justify-center bg-[#0b0c0b] bg-dotted-grid p-4 text-neutral-100"
+    >
+      <div className="w-full max-w-md rounded-2xl border border-[#242724] bg-[#141614] p-6 text-center shadow-2xl">
+        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[#242724] bg-[#1c1f1c] text-neutral-400">
+          <FileQuestion className="h-5 w-5" aria-hidden="true" />
+        </div>
+        <h1 className="text-lg font-semibold text-white">Page not found</h1>
+        <p className="mt-1 text-sm text-neutral-400">
+          The page you asked for does not exist or has moved.
+        </p>
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+          <Link
+            href="/console"
+            className="flex min-h-10 flex-1 items-center justify-center rounded-xl bg-[#d2f84b] px-4 text-sm font-bold text-black hover:bg-[#e2fa6c]"
+          >
+            Developer console
           </Link>
-        </CardContent>
-      </Card>
-    </div>
+          <Link
+            href="/overview"
+            className="flex min-h-10 flex-1 items-center justify-center rounded-xl border border-[#242724] bg-[#191b19] px-4 text-sm font-medium text-neutral-200 hover:bg-[#1c1f1c]"
+          >
+            Operator dashboard
+          </Link>
+        </div>
+      </div>
+    </main>
   );
 }

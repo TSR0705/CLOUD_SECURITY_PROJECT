@@ -60,7 +60,7 @@ export function QuarantineOperationalTable({
     switch (risk.toLowerCase()) {
       case 'high':
         return (
-          <span className="inline-flex items-center rounded-md border border-[#ef5555]/30 bg-[#ef5555]/15 px-2 py-0.5 font-mono text-xs font-semibold text-[#ef5555]">
+          <span className="inline-flex items-center rounded-md border border-[#ef5555]/30 bg-[#ef5555]/15 px-2 py-0.5 font-mono text-xs font-semibold text-[#f26b6b]">
             High
           </span>
         );
@@ -223,8 +223,8 @@ export function QuarantineOperationalTable({
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
+      <div className="overflow-x-auto" tabIndex={0}>
+        <table className="w-full min-w-[640px] text-left text-xs">
           <thead>
             <tr className="border-b border-[#242724] text-neutral-400 font-semibold uppercase tracking-wider text-[11px]">
               <th className="py-3 px-3 w-10">

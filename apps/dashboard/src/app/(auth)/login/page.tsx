@@ -72,7 +72,7 @@ export default function LoginPage() {
         </>
       }
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+      <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         {errorMessage && <AuthError>{errorMessage}</AuthError>}
         <AuthField
           id="operator-email"

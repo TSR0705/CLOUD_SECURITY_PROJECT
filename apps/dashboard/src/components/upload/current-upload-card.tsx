@@ -42,7 +42,7 @@ export function CurrentUploadCard({
           className,
         )}
       >
-        <h3 className="text-base font-semibold text-white tracking-tight mb-4">Current Upload</h3>
+        <h2 className="text-base font-semibold text-white tracking-tight mb-4">Current Upload</h2>
 
         <div className="flex items-center gap-3.5 py-1">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#2a2d2a] bg-[#181a18] text-neutral-500">
@@ -70,7 +70,7 @@ export function CurrentUploadCard({
         className,
       )}
     >
-      <h3 className="text-base font-semibold text-white tracking-tight mb-4">Current Upload</h3>
+      <h2 className="text-base font-semibold text-white tracking-tight mb-4">Current Upload</h2>
 
       <div className="flex items-center justify-between gap-4">
         {/* Left: Icon and file metadata */}

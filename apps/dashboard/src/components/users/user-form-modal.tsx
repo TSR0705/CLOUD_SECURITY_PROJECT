@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { X, UserPlus, Edit2, Loader2 } from 'lucide-react';
 import { Button } from '../ui/button';
 import type { User, UserRole } from '../../lib/types/domain';
+import { useDialogFocus } from '../../lib/hooks/use-dialog-focus';
 
 const INPUT =
   'w-full bg-[#0e100e] border border-[#242724] rounded-xl px-3.5 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-[#d2f84b] transition-colors disabled:opacity-60';
@@ -72,6 +73,7 @@ export function UserFormModal({ mode, user, isOpen, onClose, onSubmit }: Props) 
     return () => window.removeEventListener('keydown', h);
   }, [isOpen, onClose]);
 
+  useDialogFocus(isOpen);
   if (!isOpen || (mode === 'edit' && !user)) return null;
 
   const set = <K extends keyof UserFormValues>(k: K, val: UserFormValues[K]) =>
@@ -132,9 +134,9 @@ export function UserFormModal({ mode, user, isOpen, onClose, onSubmit }: Props) 
               <Icon className="h-4 w-4" />
             </div>
             <div>
-              <h3 id="user-form-title" className="text-base font-semibold text-white">
+              <h2 id="user-form-title" className="text-base font-semibold text-white">
                 {mode === 'add' ? 'Add New User' : 'Edit User'}
-              </h3>
+              </h2>
               <p className="text-xs text-neutral-400">
                 {mode === 'add'
                   ? 'Create a dashboard account (admin, analyst or auditor).'

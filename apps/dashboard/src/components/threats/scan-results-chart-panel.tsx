@@ -23,7 +23,7 @@ export function ScanResultsChartPanel({
       {/* Header */}
       <div className="flex items-center justify-between pb-3">
         <div className="flex items-baseline">
-          <h3 className="text-sm font-semibold text-white">Scan Results</h3>
+          <h2 className="text-sm font-semibold text-white">Scan Results</h2>
           <span className="text-xs text-neutral-400 font-normal ml-1.5">(Last 7 Days)</span>
         </div>
         <ChartMenu

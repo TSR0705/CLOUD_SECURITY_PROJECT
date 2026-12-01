@@ -70,7 +70,7 @@ function Team() {
           <h2 className="text-base font-semibold text-white">Member List</h2>
           <TotalChip n={members?.length ?? 0} />
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0}>
           <table className={tbl.table}>
             <thead>
               <tr className={tbl.headRow}>

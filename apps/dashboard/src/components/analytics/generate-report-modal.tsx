@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, ArrowDownToLine, Loader2 } from 'lucide-react';
 import { Button } from '../ui/button';
+import { useDialogFocus } from '../../lib/hooks/use-dialog-focus';
 
 export interface GenerateReportModalProps {
   isOpen: boolean;
@@ -27,6 +28,7 @@ export function GenerateReportModal({ isOpen, onClose, onGenerate }: GenerateRep
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
+  useDialogFocus(isOpen);
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -66,9 +68,9 @@ export function GenerateReportModal({ isOpen, onClose, onGenerate }: GenerateRep
               <ArrowDownToLine className="h-4 w-4" />
             </div>
             <div>
-              <h3 id="generate-report-title" className="text-base font-semibold text-white">
+              <h2 id="generate-report-title" className="text-base font-semibold text-white">
                 Generate Report
-              </h3>
+              </h2>
               <p className="text-xs text-neutral-400">
                 Configure parameters to generate a compliance or analytics report.
               </p>

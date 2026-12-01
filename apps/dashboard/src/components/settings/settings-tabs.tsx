@@ -35,9 +35,25 @@ export interface SettingsTabsProps {
 }
 
 export function SettingsTabs({ activeTab, onTabChange, className }: SettingsTabsProps) {
+  // WAI-ARIA tabs pattern: Left/Right/Home/End move between tabs (only the active tab is in the
+  // Tab order).
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const i = SETTINGS_TABS.findIndex((t) => t.id === activeTab);
+    let next = -1;
+    if (e.key === 'ArrowRight') next = (i + 1) % SETTINGS_TABS.length;
+    else if (e.key === 'ArrowLeft') next = (i - 1 + SETTINGS_TABS.length) % SETTINGS_TABS.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = SETTINGS_TABS.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    const id = SETTINGS_TABS[next]!.id;
+    onTabChange(id);
+    requestAnimationFrame(() => document.getElementById(`tab-${id}`)?.focus());
+  };
   return (
     <div
       role="tablist"
+      onKeyDown={onKeyDown}
       aria-label="Settings configuration sections"
       className={cn(
         'flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-[#242724] pb-2',
@@ -53,7 +69,8 @@ export function SettingsTabs({ activeTab, onTabChange, className }: SettingsTabs
             type="button"
             role="tab"
             aria-selected={isActive}
-            aria-controls={`tabpanel-${tab.id}`}
+            aria-controls={isActive ? `tabpanel-${tab.id}` : undefined}
+            tabIndex={isActive ? 0 : -1}
             id={`tab-${tab.id}`}
             onClick={() => onTabChange(tab.id)}
             className={cn(

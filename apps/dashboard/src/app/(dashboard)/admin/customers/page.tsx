@@ -122,7 +122,7 @@ function Content() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className={tbl.table}>
               <thead>
                 <tr className={tbl.headRow}>

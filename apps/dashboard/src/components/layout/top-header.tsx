@@ -23,10 +23,17 @@ import { cn } from '../../lib/utils';
 
 export interface TopHeaderProps {
   onOpenMobileDrawer?: (() => void) | undefined;
+  mobileDrawerOpen?: boolean | undefined;
+  mobileDrawerId?: string | undefined;
   className?: string | undefined;
 }
 
-export function TopHeader({ onOpenMobileDrawer, className }: TopHeaderProps) {
+export function TopHeader({
+  onOpenMobileDrawer,
+  mobileDrawerOpen = false,
+  mobileDrawerId,
+  className,
+}: TopHeaderProps) {
   const { user, logout } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -58,8 +65,19 @@ export function TopHeader({ onOpenMobileDrawer, className }: TopHeaderProps) {
         setNotificationsOpen(false);
       }
     }
+    // Escape closes an open dropdown (keyboard users).
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setProfileOpen(false);
+        setNotificationsOpen(false);
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
   }, []);
 
   // Header label: today's real date on point-in-time screens, otherwise the reporting window.
@@ -112,7 +130,10 @@ export function TopHeader({ onOpenMobileDrawer, className }: TopHeaderProps) {
           <button
             type="button"
             onClick={onOpenMobileDrawer}
-            aria-label="Open mobile navigation drawer"
+            aria-label="Open navigation"
+            aria-haspopup="dialog"
+            aria-expanded={mobileDrawerOpen}
+            aria-controls={mobileDrawerId}
             className="lg:hidden flex h-10 w-10 items-center justify-center rounded-xl bg-[#151715] border border-[#242724] text-neutral-300 hover:text-white hover:bg-[#1a1d1a] transition-colors"
           >
             <Menu className="h-5 w-5" />
@@ -212,7 +233,7 @@ export function TopHeader({ onOpenMobileDrawer, className }: TopHeaderProps) {
 
           {/* Notifications Dropdown Drawer */}
           {notificationsOpen && (
-            <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-[#242724] bg-[#141614] p-3 shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+            <div className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 rounded-2xl border border-[#242724] bg-[#141614] p-3 shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150">
               <div className="flex items-center justify-between pb-2 border-b border-[#242724] px-1">
                 <span className="text-xs font-semibold uppercase tracking-wider text-neutral-300">
                   Security Alerts

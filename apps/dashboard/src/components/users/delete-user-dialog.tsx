@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { X, AlertTriangle, Loader2 } from 'lucide-react';
 import { Button } from '../ui/button';
 import type { User } from '../../lib/types/domain';
+import { useDialogFocus } from '../../lib/hooks/use-dialog-focus';
 
 export interface DeleteUserDialogProps {
   user: User | null;
@@ -31,6 +32,7 @@ export function DeleteUserDialog({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
+  useDialogFocus(isOpen && !!user);
   if (!isOpen || !user) return null;
 
   const handleDelete = async () => {
@@ -69,9 +71,9 @@ export function DeleteUserDialog({
               <AlertTriangle className="h-4 w-4" />
             </div>
             <div>
-              <h3 id="delete-user-title" className="text-base font-semibold text-white">
+              <h2 id="delete-user-title" className="text-base font-semibold text-white">
                 Delete User
-              </h3>
+              </h2>
               <p className="text-xs text-neutral-400">Confirm account termination</p>
             </div>
           </div>

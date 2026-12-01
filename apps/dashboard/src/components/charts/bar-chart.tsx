@@ -105,7 +105,10 @@ export function BarChart({ data, peakIndex, peakLabel, height = 140, className }
             </div>
 
             {/* Label Beneath Bar */}
-            <span className="mt-2 text-xs font-medium text-neutral-400 truncate text-center w-full block">
+            <span
+              className="mt-2 block w-full truncate text-center text-[10px] font-medium text-neutral-400 sm:text-xs"
+              title={item.label}
+            >
               {item.label}
             </span>
           </div>

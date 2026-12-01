@@ -16,6 +16,7 @@ import { formatBytes, GATEWAY_MAX_FILE_SIZE_BYTES } from '../../lib/files/file-u
 import type { UploadProgress } from '../../lib/types/files';
 import type { FileItem } from '../../lib/types/files';
 import { useEscapeClose } from '../../lib/hooks/use-escape-close';
+import { useDialogFocus } from '../../lib/hooks/use-dialog-focus';
 
 export function GatewayUploadModal({
   open,
@@ -66,6 +67,7 @@ export function GatewayUploadModal({
   }, [open]);
 
   useEscapeClose(open, onClose, running);
+  useDialogFocus(open);
   if (!open) return null;
 
   const start = async () => {
@@ -112,7 +114,7 @@ export function GatewayUploadModal({
               <UploadCloud className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base font-semibold">{title}</h3>
+              <h2 className="text-base font-semibold">{title}</h2>
               <p className="text-xs text-neutral-400">{subtitle}</p>
             </div>
           </div>

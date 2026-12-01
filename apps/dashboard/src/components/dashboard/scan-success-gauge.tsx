@@ -51,7 +51,7 @@ export function ScanSuccessGauge({
     >
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-white tracking-tight">Scan Success Rate</h3>
+        <h2 className="text-sm font-semibold text-white tracking-tight">Scan Success Rate</h2>
         <ChartMenu
           label="Scan Success Rate"
           onRefresh={onRefresh}

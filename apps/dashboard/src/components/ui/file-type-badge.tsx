@@ -83,7 +83,7 @@ export function FileTypeBadge({ type, fileName, size = 'md', className }: FileTy
         <div
           className={cn(
             'flex items-center justify-center font-mono font-bold select-none border shrink-0',
-            'bg-[#132238] border-[#3b82f6]/40 text-[#3b82f6]',
+            'bg-[#132238] border-[#3b82f6]/40 text-[#5b9bf3]',
             sizeClasses[size],
             className,
           )}

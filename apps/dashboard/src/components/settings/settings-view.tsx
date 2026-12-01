@@ -148,7 +148,7 @@ export function SettingsView({ defaultTab = 'general' }: { defaultTab?: string }
       ) : q.isError ? (
         <ErrorBlock error={q.error} onRetry={() => void q.refetch()} />
       ) : s && draft ? (
-        <>
+        <div role="tabpanel" id={`tabpanel-${activeTab}`} aria-labelledby={`tab-${activeTab}`}>
           {activeTab === 'general' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               <SystemInfoPanel
@@ -186,7 +186,7 @@ export function SettingsView({ defaultTab = 'general' }: { defaultTab?: string }
             activeTab !== 'integration' &&
             activeTab !== 'notifications' &&
             actions}
-        </>
+        </div>
       ) : null}
     </div>
   );

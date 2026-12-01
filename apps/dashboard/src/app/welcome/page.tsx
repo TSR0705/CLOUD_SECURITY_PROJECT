@@ -43,26 +43,31 @@ const STEPS = [
 export default function WelcomePage() {
   return (
     <main className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text-primary)]">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
-        <span className="flex items-center gap-2 font-semibold">
-          <ShieldCheck className="h-5 w-5 text-[var(--color-accent)]" /> Secure Upload Gateway
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5">
+        <span className="flex min-w-0 items-center gap-2 font-semibold">
+          <ShieldCheck className="h-5 w-5 shrink-0 text-[var(--color-accent)]" aria-hidden="true" />
+          <span className="sm:hidden">SUG</span>
+          <span className="hidden sm:inline">Secure Upload Gateway</span>
         </span>
-        <nav className="flex items-center gap-4 text-sm">
+        <nav
+          aria-label="Site"
+          className="flex items-center gap-3 whitespace-nowrap text-sm sm:gap-4"
+        >
           <a
             href="#how"
-            className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+            className="hidden text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] sm:inline"
           >
             How it works
           </a>
           <a
             href="#beta"
-            className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+            className="hidden text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] sm:inline"
           >
             Developer beta
           </a>
           <Link
             href="/console/login"
-            className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+            className="py-2 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
           >
             Sign in
           </Link>
@@ -106,7 +111,7 @@ export default function WelcomePage() {
               className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
             >
               <s.icon className="h-5 w-5 text-[var(--color-accent)]" />
-              <h3 className="mt-3 font-semibold">{s.title}</h3>
+              <h2 className="mt-3 font-semibold">{s.title}</h2>
               <p className="mt-2 text-sm text-[var(--color-text-secondary)]">{s.text}</p>
             </div>
           ))}

@@ -23,7 +23,7 @@ export function ThreatTrendPanel({
   return (
     <div className="rounded-2xl border border-[#242724] bg-[#141614] p-5 flex flex-col justify-between select-none">
       <div className="flex items-center justify-between pb-3">
-        <h3 className="text-sm font-semibold text-white">Threat Trend</h3>
+        <h2 className="text-sm font-semibold text-white">Threat Trend</h2>
         <div className="relative">
           <button
             type="button"

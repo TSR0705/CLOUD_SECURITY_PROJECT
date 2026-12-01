@@ -223,7 +223,7 @@ function Overview() {
             A project is one application that sends uploads to SUG. Each has its own upload policy
             and API keys.
           </p>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className={tbl.table}>
               <thead>
                 <tr className={tbl.headRow}>
@@ -352,7 +352,12 @@ function Overview() {
             From the tamper-evident audit log
           </span>
         </div>
-        <div className="max-h-72 overflow-auto">
+        <div
+          className="max-h-72 overflow-auto"
+          tabIndex={0}
+          role="region"
+          aria-label="Recent activity"
+        >
           <table className={tbl.table}>
             <thead>
               <tr className={tbl.headRow}>

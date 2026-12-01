@@ -36,6 +36,7 @@ export default function ConsoleSignupPage() {
       footer="E-mail addresses are not verified yet during the beta, so use an address you control."
     >
       <form
+        method="post"
         className="space-y-4"
         onSubmit={async (e) => {
           e.preventDefault();
@@ -111,7 +112,10 @@ export default function ConsoleSignupPage() {
         <AuthSubmit busy={busy}>Create Account</AuthSubmit>
         <p className="text-center text-xs text-neutral-400">
           Already have an account?{' '}
-          <Link className="text-[#d2f84b] hover:underline" href="/console/login">
+          <Link
+            className="text-[#d2f84b] underline underline-offset-2 hover:text-[#e2fa6c]"
+            href="/console/login"
+          >
             Sign in
           </Link>
         </p>

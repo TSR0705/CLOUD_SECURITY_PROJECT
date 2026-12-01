@@ -220,8 +220,8 @@ export function TrustedFilesTable({
       )}
 
       {/* 9-Column Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
+      <div className="overflow-x-auto" tabIndex={0}>
+        <table className="w-full min-w-[640px] text-left text-xs">
           <thead>
             <tr className="border-b border-[#242724] text-neutral-400 font-semibold uppercase tracking-wider text-[11px]">
               <th className="py-3 px-3 w-10">

@@ -36,7 +36,7 @@ export function StorageCharts({
       {/* Panel 1: Storage Usage Semicircle Gauge */}
       <div className="rounded-2xl border border-[#242724] bg-[#141614] p-5 flex flex-col justify-between">
         <div className="flex items-center justify-between pb-2">
-          <h3 className="text-sm font-semibold text-white">Storage Usage</h3>
+          <h2 className="text-sm font-semibold text-white">Storage Usage</h2>
           <ChartMenu
             label="Storage Usage"
             onRefresh={onRefresh}
@@ -79,7 +79,7 @@ export function StorageCharts({
       {/* Panel 2: Upload Trend Bar Chart */}
       <div className="rounded-2xl border border-[#242724] bg-[#141614] p-5 flex flex-col justify-between">
         <div className="flex items-center justify-between pb-2">
-          <h3 className="text-sm font-semibold text-white">Upload Trend</h3>
+          <h2 className="text-sm font-semibold text-white">Upload Trend</h2>
           <div className="relative">
             <button
               type="button"
@@ -128,7 +128,7 @@ export function StorageCharts({
       {/* Panel 3: File Type Distribution Donut Chart */}
       <div className="rounded-2xl border border-[#242724] bg-[#141614] p-5 flex flex-col justify-between">
         <div className="flex items-center justify-between pb-2">
-          <h3 className="text-sm font-semibold text-white">File Type Distribution</h3>
+          <h2 className="text-sm font-semibold text-white">File Type Distribution</h2>
           <ChartMenu
             label="File Type Distribution"
             onRefresh={onRefresh}

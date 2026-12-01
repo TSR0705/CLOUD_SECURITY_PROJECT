@@ -30,7 +30,7 @@ export function QuarantineOperationalCharts({
       <div className="rounded-2xl border border-[#242724] bg-[#141614] p-5 flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-white">Quarantine Trend</h3>
+            <h2 className="text-sm font-semibold text-white">Quarantine Trend</h2>
             <ChartMenu
               label="Quarantine Trend"
               onRefresh={onRefresh}
@@ -62,7 +62,7 @@ export function QuarantineOperationalCharts({
       {/* 2. Risk Distribution */}
       <div className="rounded-2xl border border-[#242724] bg-[#141614] p-5 flex flex-col justify-between">
         <div className="flex items-center justify-between pb-2">
-          <h3 className="text-sm font-semibold text-white">Risk Distribution</h3>
+          <h2 className="text-sm font-semibold text-white">Risk Distribution</h2>
           <ChartMenu
             label="Risk Distribution"
             onRefresh={onRefresh}
@@ -95,7 +95,7 @@ export function QuarantineOperationalCharts({
       {/* 3. Quarantine Actions */}
       <div className="rounded-2xl border border-[#242724] bg-[#141614] p-5 flex flex-col justify-between">
         <div className="flex items-center justify-between pb-2">
-          <h3 className="text-sm font-semibold text-white">Quarantine Actions</h3>
+          <h2 className="text-sm font-semibold text-white">Quarantine Actions</h2>
           <ChartMenu
             label="Quarantine Actions"
             onRefresh={onRefresh}

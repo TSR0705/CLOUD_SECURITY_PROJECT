@@ -51,7 +51,10 @@ export function AuthShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-dvh w-full items-center justify-center bg-[#0b0c0b] bg-dotted-grid px-4 py-10 text-neutral-100 antialiased selection:bg-[#d2f84b] selection:text-[#0a0b0a]">
+    <main
+      id="main-content"
+      className="flex min-h-dvh w-full items-center justify-center bg-[#0b0c0b] bg-dotted-grid px-4 py-10 text-neutral-100 antialiased selection:bg-[#d2f84b] selection:text-[#0a0b0a]"
+    >
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center gap-2 text-center">
           <BrandMark />
@@ -82,7 +85,7 @@ export function AuthShell({
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -139,7 +142,7 @@ export function AuthSubmit({ busy, children }: { busy: boolean; children: React.
       type="submit"
       disabled={busy}
       className={cn(
-        'mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-[#d2f84b] px-4 py-2.5 text-xs font-bold text-black shadow-sm transition-all hover:bg-[#e2fa6c] active:scale-[0.98] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed',
+        'mt-1 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#d2f84b] px-4 py-2.5 text-sm font-bold text-black shadow-sm transition-all hover:bg-[#e2fa6c] active:scale-[0.98] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed',
       )}
     >
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

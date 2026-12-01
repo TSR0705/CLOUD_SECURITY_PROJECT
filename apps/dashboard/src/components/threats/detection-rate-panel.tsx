@@ -22,7 +22,7 @@ export function DetectionRatePanel({
       {/* Header */}
       <div className="flex items-start justify-between pb-3">
         <div>
-          <h3 className="text-sm font-semibold text-white">Detection Rate</h3>
+          <h2 className="text-sm font-semibold text-white">Detection Rate</h2>
           <p className="text-xs text-neutral-400 font-mono mt-0.5">{ratioLabel}</p>
         </div>
         <ChartMenu

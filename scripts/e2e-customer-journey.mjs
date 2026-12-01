@@ -134,7 +134,7 @@ try {
   await shot(a, '03-project-quickstart');
 
   await a.getByRole('tab', { name: 'Upload policy' }).click();
-  await a.getByText('Active policy (version 1)').waitFor();
+  await a.getByText('Active Policy · v1').waitFor();
   await shot(a, '04-project-policy');
 
   await a.getByRole('tab', { name: 'API keys' }).click();
@@ -221,7 +221,7 @@ try {
   const detail = await a.locator('main').innerText();
   record(
     'J11 file detail explains the block and lists the checks',
-    /Blocked/.test(detail) && /Checks \(\d+\)/.test(detail),
+    /Blocked/.test(detail) && /Checks\s+Total:\s*\d+/.test(detail),
   );
   await shot(a, '07-file-detail-blocked');
 
@@ -245,7 +245,7 @@ try {
   );
 
   await a.goto(`${WEB}/console`);
-  await a.getByText('Usage this month').waitFor();
+  await a.getByText('Uploads This Month').waitFor();
   await shot(a, '08-console-overview-after-uploads');
 
   // ------------------------------------------------------------ B: isolation
@@ -286,15 +286,13 @@ try {
     await o.waitForURL(/\/overview/, { timeout: 30000 });
     await o.goto(`${WEB}/admin`);
     await o.getByRole('heading', { name: 'Platform owner console' }).waitFor({ timeout: 20000 });
-    await o.getByText('Files by status (range)').waitFor({ timeout: 20000 });
-    await o.getByText('Queues and stuck jobs').waitFor({ timeout: 20000 });
+    await o.getByText('Files by Status').waitFor({ timeout: 20000 });
+    await o.getByText('Job Queues').waitFor({ timeout: 20000 });
     await shot(o, '11-owner-overview');
     record('O1 owner console overview renders live platform metrics', true);
     await o.goto(`${WEB}/admin/organizations?search=${run}`);
     await o.getByRole('link', { name: `Alice Analytics ${run}` }).click();
-    await o
-      .getByText('Opening this page was recorded in the audit log.')
-      .waitFor({ timeout: 20000 });
+    await o.getByText('opening this page is recorded in the audit log').waitFor({ timeout: 20000 });
     await shot(o, '12-owner-organization-detail');
     record('O2 owner opens a customer organization (audited)', true);
     await o.goto(`${WEB}/admin/customers`);

@@ -15,6 +15,11 @@ All notable changes to this project are documented here. The format follows
   ten pages in `docs/security/`, `docs/api/` (API reference, OpenAPI notes, quick start, SDK guide),
   `docs/evidence/README.md` (evidence index) and `docs/evidence/limitations/KNOWN_LIMITATIONS.md`,
   `docs/repository-audit/` (publication audit, cleanup log, quality report).
+- **Responsive and accessibility pass of the dashboard** (`docs/ui-ux/`): UI audit, a 26-route ×
+  15-viewport test matrix, before/after screenshots, an accessibility report and a final QA report.
+  New `scripts/e2e-responsive.mjs` (Playwright, 146 checks: public pages at five widths, sign-in
+  validation, the mobile navigation drawer for customers and, optionally, staff, the Add User dialog and
+  13 operator routes).
 - **Developer tooling:** `scripts/preflight.mjs` (read-only environment check).
 - **Screenshots by role** (`docs/screenshots/`): 33 screens of the operator dashboard (admin, analyst,
   auditor) and the developer console (owner, developer, viewer), captured from a local run of the real
@@ -59,6 +64,23 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Dashboard on phones and tablets (details in `docs/ui-ux/UI_AUDIT_REPORT.md`):
+  - The operator dashboard's menu button did nothing: the drawer closed itself in the same render it
+    opened. Both shells now share an accessible navigation drawer (focus handling, Escape, backdrop,
+    closes on navigation and when widened to desktop). The developer console had no mobile navigation
+    at all and now uses the same drawer.
+  - Sign-in and sign-up forms submitted before JavaScript loaded sent the password in the URL; they now
+    use `method="post"`.
+  - `/` sent first-time visitors to the operator sign-in instead of `/welcome`.
+  - Horizontal overflow and clipped controls at 320–375 px (landing header, Upload Center selector,
+    pagination, Processing Operations chart, tables without a scroll container); squashed table columns;
+    the notifications panel opened off-screen.
+  - Layout shift of 0.21–0.33 on phones while data pages loaded (now 0).
+- Accessibility: text and badge contrast raised to WCAG AA, `main` landmarks and a skip link, card titles
+  as `h2`, focus moved into and kept inside dialogs, Escape closes menus, settings tabs follow the ARIA
+  tabs pattern, scrollable regions are keyboard-focusable, rebuilt 404 page. axe-core reports 0
+  violations on 26 routes at 390, 768 and 1440 px (automated scan only, not a conformance claim).
+- `scripts/e2e-customer-journey.mjs` selectors updated for the redesigned console.
 - Office documents under a policy that forbids archives (the `documents` preset) were always BLOCKED
   with `ARCHIVE_FORBIDDEN`: the scanner recorded their executable-entry check as
   `scanner.archive.entries`. It is now `scanner.ooxml.entries` for documents admitted as documents; an

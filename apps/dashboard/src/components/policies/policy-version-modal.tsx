@@ -12,6 +12,7 @@ import { policiesService } from '../../lib/api/policies-service';
 import { errorMessage } from '../../lib/api/client';
 import { cn } from '../../lib/utils';
 import { useEscapeClose } from '../../lib/hooks/use-escape-close';
+import { useDialogFocus } from '../../lib/hooks/use-dialog-focus';
 
 const fmt = (v: unknown) =>
   v === null || v === undefined ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v);
@@ -37,6 +38,7 @@ export function PolicyVersionModal({
     enabled: !!policyId,
   });
   useEscapeClose(!!policyId, onClose, busy);
+  useDialogFocus(!!policyId);
   if (!policyId) return null;
   const d = q.data;
 
@@ -69,14 +71,14 @@ export function PolicyVersionModal({
       <div className="relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl border border-[#242724] bg-[#141614] shadow-2xl">
         <div className="flex items-start justify-between border-b border-[#242724] p-5">
           <div>
-            <h3 className="text-base font-bold text-white">
+            <h2 className="text-base font-bold text-white">
               {d ? `${d.summary.name} · v${d.version}` : 'Policy version'}
               {d?.isActive && (
                 <span className="ml-2 rounded-full bg-[#d2f84b] px-2 py-0.5 text-[10px] font-bold text-black align-middle">
                   ACTIVE
                 </span>
               )}
-            </h3>
+            </h2>
             {d && (
               <p className="mt-1 font-mono text-[11px] text-neutral-400 break-all">
                 SHA-256 {d.sha256} ·{' '}
@@ -155,28 +157,30 @@ export function PolicyVersionModal({
                     Identical to v{d.previousVersion} (same canonical document).
                   </p>
                 ) : (
-                  <table className="mt-3 w-full text-left">
-                    <thead>
-                      <tr className="border-b border-[#242724] text-neutral-400">
-                        <th className="py-2 pr-2 font-medium">Field</th>
-                        <th className="py-2 pr-2 font-medium">v{d.previousVersion}</th>
-                        <th className="py-2 font-medium">v{d.version}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#1e201e]">
-                      {d.changes.map((c) => (
-                        <tr key={c.path} className="align-top">
-                          <td className="py-2 pr-2 font-mono text-neutral-200">{c.path}</td>
-                          <td className="py-2 pr-2 font-mono text-[#ef5555]/90 break-all">
-                            {fmt(c.before)}
-                          </td>
-                          <td className="py-2 font-mono text-[#24c875] break-all">
-                            {fmt(c.after)}
-                          </td>
+                  <div className="mt-3 overflow-x-auto">
+                    <table className="w-full text-left">
+                      <thead>
+                        <tr className="border-b border-[#242724] text-neutral-400">
+                          <th className="py-2 pr-2 font-medium">Field</th>
+                          <th className="py-2 pr-2 font-medium">v{d.previousVersion}</th>
+                          <th className="py-2 font-medium">v{d.version}</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-[#1e201e]">
+                        {d.changes.map((c) => (
+                          <tr key={c.path} className="align-top">
+                            <td className="py-2 pr-2 font-mono text-neutral-200">{c.path}</td>
+                            <td className="py-2 pr-2 font-mono text-[#ef5555]/90 break-all">
+                              {fmt(c.before)}
+                            </td>
+                            <td className="py-2 font-mono text-[#24c875] break-all">
+                              {fmt(c.after)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )
               ) : (
                 <div className="relative mt-3">
