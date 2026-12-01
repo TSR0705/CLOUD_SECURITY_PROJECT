@@ -17,7 +17,7 @@
     "@google-cloud/storage": "8.2.0",
     "@sug/shared": "workspace:*",
     "@sug/storage": "workspace:*",
-    "google-auth-library": "9.15.1",
+    "google-auth-library": "11.3.4",
     "pg": "8.23.0"
   },
   "devDependencies": {
