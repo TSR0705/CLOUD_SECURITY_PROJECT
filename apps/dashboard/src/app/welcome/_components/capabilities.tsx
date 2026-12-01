@@ -37,7 +37,7 @@ export function Capabilities() {
 
         <div className={s.bento} style={{ marginTop: 'clamp(40px, 6vw, 72px)' }}>
           {/* 1. Exact-artifact verification (lead card) */}
-          <SpotCard className={`${s.card} ${s.span2} ${s.row2} ${s.gridBg}`}>
+          <SpotCard className={`${s.card} ${s.span2} ${s.gridBg}`}>
             <div className={s.figLabel}>Verify · exact-artifact binding</div>
             <div className={s.cardText}>
               <h3 className={s.h3}>The decision is bound to the bytes, not to a file name.</h3>
@@ -109,26 +109,8 @@ export function Capabilities() {
             </div>
           </SpotCard>
 
-          {/* 5. Encryption */}
-          <SpotCard className={s.card}>
-            <div className={s.figLabel}>Protect · encryption at rest</div>
-            <div className={s.cardText}>
-              <h3 className={s.h3}>A key for every file.</h3>
-              <p className={s.body}>
-                AES-256-GCM envelope with a per-file data key; the file&rsquo;s identity is bound
-                into the authenticated data.
-              </p>
-            </div>
-            <div className={`${s.cardVisual} ${s.envelope}`} aria-label="SUG1 envelope layout">
-              <span className={s.envMagic}>SUG1 header</span>
-              <span>wrapped key</span>
-              <span>GCM tag</span>
-              <span className={s.envCipher}>ciphertext</span>
-            </div>
-          </SpotCard>
-
           {/* 3. Layered analysis */}
-          <SpotCard className={`${s.card} ${s.row2}`}>
+          <SpotCard className={`${s.card}`}>
             <div className={s.figLabel}>Protect · layered analysis</div>
             <div className={s.cardText}>
               <h3 className={s.h3}>More than one antivirus engine.</h3>
@@ -148,7 +130,7 @@ export function Capabilities() {
           </SpotCard>
 
           {/* 4. Deterministic decisions */}
-          <SpotCard className={`${s.card} ${s.span2}`}>
+          <SpotCard className={`${s.card} ${s.span2lg}`}>
             <div className={s.figLabel}>Control · deterministic, fail-closed</div>
             <div className={s.cardText}>
               <h3 className={s.h3}>Same inputs, same decision. Errors never become ALLOW.</h3>
@@ -157,13 +139,33 @@ export function Capabilities() {
                 Tested with 100 % branch coverage and a 10,000-case property test.
               </p>
             </div>
-            <div className={`${s.cardVisual} ${s.rules}`}>
-              {RULES.map(([id, label]) => (
-                <div key={id} className={s.rule}>
-                  <b>{id}</b>
-                  <span>{label}</span>
-                </div>
-              ))}
+            <div className={`${s.cardVisual} ${s.rulesWrap}`}>
+              <div className={s.rules}>
+                {RULES.map(([id, label]) => (
+                  <div key={id} className={s.rule}>
+                    <b>{id}</b>
+                    <span>{label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </SpotCard>
+
+          {/* 5. Encryption */}
+          <SpotCard className={s.card}>
+            <div className={s.figLabel}>Protect · encryption at rest</div>
+            <div className={s.cardText}>
+              <h3 className={s.h3}>A key for every file.</h3>
+              <p className={s.body}>
+                AES-256-GCM envelope with a per-file data key; the file&rsquo;s identity is bound
+                into the authenticated data.
+              </p>
+            </div>
+            <div className={`${s.cardVisual} ${s.envelope}`} aria-label="SUG1 envelope layout">
+              <span className={s.envMagic}>SUG1 header</span>
+              <span>wrapped key</span>
+              <span>GCM tag</span>
+              <span className={s.envCipher}>ciphertext</span>
             </div>
           </SpotCard>
 

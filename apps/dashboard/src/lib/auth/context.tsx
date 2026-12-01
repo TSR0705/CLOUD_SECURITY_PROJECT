@@ -10,6 +10,7 @@ import type {
 } from '../../types/auth';
 
 import { configureApiAuth } from '../api/client';
+import { problemMessage } from '../api/problem-message';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -76,7 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.detail || errData.title || 'Login failed');
+        throw new Error(problemMessage(res.status, errData, 'Login failed'));
       }
 
       const data: LoginResponse = await res.json();

@@ -6,6 +6,7 @@
  * operator dashboard session (different endpoints, cookie and token audience).
  */
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { problemMessage } from '../api/problem-message';
 
 export interface ConsoleOrg {
   id: string;
@@ -105,7 +106,7 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
       if (!res.ok) {
         throw new ConsoleError(
           res.status,
-          String(data?.detail ?? data?.title ?? `Request failed (${res.status})`),
+          problemMessage(res.status, data, `Request failed (${res.status})`),
           typeof data?.code === 'string' ? data.code : undefined,
         );
       }
@@ -139,7 +140,7 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
     async (res: Response) => {
       const data = (await parse(res)) as Record<string, unknown> | null;
       if (!res.ok) {
-        throw new ConsoleError(res.status, String(data?.detail ?? 'Request failed'));
+        throw new ConsoleError(res.status, problemMessage(res.status, data, 'Request failed'));
       }
       token.current = String(data?.accessToken ?? '');
       await reload();

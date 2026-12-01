@@ -3,6 +3,8 @@
  * Enforces RFC 7807 ProblemDetails normalization and automatic 401 token refresh.
  */
 
+import { describeError, problemMessage } from './problem-message';
+
 export interface ProblemDetails {
   type: string;
   title: string;
@@ -224,7 +226,6 @@ export async function downloadAttachment(endpoint: string, fallbackName: string)
 
 /** Human-readable message for any error thrown by the API layer. */
 export function errorMessage(err: unknown): string {
-  if (err instanceof ApiError) return err.problem.detail || err.problem.title || err.message;
-  if (err instanceof Error) return err.message;
-  return 'Unexpected error';
+  if (err instanceof ApiError) return problemMessage(err.status, err.problem, err.message);
+  return describeError(err, 'Unexpected error');
 }

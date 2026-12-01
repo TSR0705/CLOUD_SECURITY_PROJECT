@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { KeyRound, Lock, Mail } from 'lucide-react';
 import { useConsole } from '../../../lib/console/context';
+import { describeError } from '../../../lib/api/problem-message';
 import {
   AuthError,
   AuthField,
@@ -48,7 +49,7 @@ export default function ConsoleLoginPage() {
             await login(email, password);
             router.push('/console');
           } catch (err) {
-            setError((err as Error).message);
+            setError(describeError(err));
           } finally {
             setBusy(false);
           }

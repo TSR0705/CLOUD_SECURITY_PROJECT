@@ -2,36 +2,20 @@
 
 /**
  * Frame for the sign-in and sign-up pages (operator /login, console sign-in and sign-up).
- * Built from the dashboard's own pieces: dotted grid background, the S-ribbon brand mark from the
+ * Built from the dashboard's own pieces: dotted grid background, the SUG symbol from the
  * top header, the dark rounded panel and dialog header, Add User form inputs and the lime button.
  */
 import React from 'react';
 import type { ComponentType } from 'react';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { SugSymbol } from '../brand/sug-symbol';
 
 export const authInput =
   'w-full bg-[#0e100e] border border-[#242724] rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-[#d2f84b] transition-colors disabled:opacity-60';
 
 function BrandMark() {
-  return (
-    <svg width="36" height="36" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path
-        d="M20 6.5C18.6 5.1 16.4 5.1 15 6.5L8.5 13C7.1 14.4 7.1 16.6 8.5 18L9.5 19C10.9 20.4 13.1 20.4 14.5 19L21 12.5C22.4 11.1 22.4 8.9 21 7.5L20 6.5Z"
-        stroke="white"
-        strokeWidth="2.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M13.5 19L14.5 20C15.9 21.4 18.1 21.4 19.5 20L22.5 17"
-        stroke="white"
-        strokeWidth="2.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  return <SugSymbol size={44} />;
 }
 
 export function AuthShell({

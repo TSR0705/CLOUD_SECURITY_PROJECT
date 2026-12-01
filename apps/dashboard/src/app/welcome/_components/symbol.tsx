@@ -1,39 +1,10 @@
 /**
- * SUG symbol from the brand kit v1.0 (concept): two interlocking rounded paths,
- * a controlled passage from untrusted input to verified storage.
+ * Brand mark for the product page. The symbol itself lives in components/brand so the whole
+ * application uses one source; this file adds the page's decorative outline pattern.
  */
-export const SYMBOL_UPPER =
-  'M91 36c-13 0-25 5-34 14L25 82c-19 19-19 50 0 69l16 16 31-31-16-16 32-32 25 25 31-31-18-18c-9-9-22-28-35-28Z';
-export const SYMBOL_LOWER =
-  'M165 220c13 0 25-5 34-14l32-32c19-19 19-50 0-69l-16-16-31 31 16 16-32 32-25-25-31 31 18 18c9 9 22 28 35 28Z';
+import { SYMBOL_LOWER, SYMBOL_UPPER } from '../../../components/brand/sug-symbol';
 
-export function SugSymbol({
-  className,
-  upper = '#F4F5F1',
-  lower = '#DFFF83',
-  cut = '#101110',
-  title,
-}: {
-  className?: string | undefined;
-  upper?: string;
-  lower?: string;
-  cut?: string;
-  title?: string;
-}) {
-  return (
-    <svg
-      viewBox="0 0 256 256"
-      className={className}
-      role={title ? 'img' : undefined}
-      aria-hidden={title ? undefined : true}
-      aria-label={title}
-    >
-      <path d={SYMBOL_UPPER} fill={upper} />
-      <path d={SYMBOL_LOWER} fill={lower} />
-      <path d="M83 173 173 83" fill="none" stroke={cut} strokeWidth="26" strokeLinecap="round" />
-    </svg>
-  );
-}
+export { SugSymbol, SYMBOL_LOWER, SYMBOL_UPPER } from '../../../components/brand/sug-symbol';
 
 /** Thin outline pattern derived from the symbol, for decorative backgrounds. */
 export function SymbolPattern({ className }: { className?: string | undefined }) {

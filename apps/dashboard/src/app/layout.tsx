@@ -6,9 +6,6 @@ export const metadata: Metadata = {
   title: 'Secure Upload Gateway | Security Operations Console',
   description:
     'Zone 8 administrative security control plane for multi-engine analysis, policy enforcement, and audit chain verification.',
-  icons: {
-    icon: '/favicon.ico',
-  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

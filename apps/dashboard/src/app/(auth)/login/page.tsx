@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { Lock, Mail, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../../lib/auth/context';
+import { describeError } from '../../../lib/api/problem-message';
 import {
   AuthError,
   AuthField,
@@ -49,7 +50,7 @@ export default function LoginPage() {
       await login(data.email, data.password);
       router.push('/overview');
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : 'Invalid credentials');
+      setErrorMessage(describeError(err, 'Invalid credentials'));
     } finally {
       setIsSubmitting(false);
     }

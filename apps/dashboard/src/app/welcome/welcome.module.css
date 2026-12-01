@@ -510,7 +510,7 @@
 }
 @media (min-width: 1024px) {
   .step {
-    min-height: 62vh;
+    min-height: 50vh;
     align-content: center;
     opacity: 0.32;
   }
@@ -584,15 +584,17 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+@media (min-width: 768px) {
+  .span2 {
+    grid-column: span 2;
+  }
+}
 @media (min-width: 1100px) {
   .bento {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .span2 {
+  .span2lg {
     grid-column: span 2;
-  }
-  .row2 {
-    grid-row: span 2;
   }
 }
 .card {
@@ -632,17 +634,21 @@
   border: 1px solid var(--line);
   border-radius: 14px;
   background: rgba(13, 14, 14, 0.75);
+  container-type: inline-size;
 }
 .compareRow {
   display: grid;
   gap: 6px;
 }
-@media (min-width: 640px) {
+@container (min-width: 600px) {
   .compareRow {
     grid-template-columns: 150px minmax(0, 1fr) auto;
     align-items: center;
     gap: 12px;
   }
+}
+.compareRow .status {
+  justify-self: start;
 }
 .compareKey {
   color: var(--faint);
@@ -719,12 +725,20 @@
   text-align: right;
 }
 
+.rulesWrap {
+  container-type: inline-size;
+}
 .rules {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
-@media (min-width: 640px) {
+@container (min-width: 420px) {
+  .rules {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container (min-width: 700px) {
   .rules {
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }
@@ -2774,4 +2788,16 @@
 }
 .footerBottom a:hover {
   color: var(--text);
+}
+
+/* ---------- Product screenshot: readable on phones ---------- */
+.shotScroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+@media (max-width: 767px) {
+  .shotScroll .shot {
+    width: 720px;
+    max-width: none;
+  }
 }

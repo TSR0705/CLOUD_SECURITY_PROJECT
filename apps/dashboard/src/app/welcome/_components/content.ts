@@ -321,7 +321,10 @@ export const CODE = {
     { t: 'p', v: 'curl -s -X POST "$SUG_URL/api/v1/upload/session" \\\n' },
     { t: 'p', v: '  -H "authorization: Bearer $SUG_KEY" -H "content-type: application/json" \\\n' },
     { t: 'p', v: "  -d '{" },
-    { t: 's', v: '"filename":"report.pdf","declaredMime":"application/pdf","declaredSize":49357' },
+    {
+      t: 's',
+      v: '"filename":"report.pdf","declaredMime":"application/pdf",\n       "declaredSize":49357',
+    },
     { t: 'p', v: "}' > session.json\n" },
     {
       t: 'p',

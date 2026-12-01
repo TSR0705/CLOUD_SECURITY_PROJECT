@@ -157,13 +157,20 @@ export function Product() {
                 </span>
                 <span className={s.browserUrl}>your-deployment{view.url}</span>
               </div>
-              <Image
-                src={view.img}
-                alt={view.alt}
-                className={s.shot}
-                sizes="(min-width: 1240px) 1200px, 100vw"
-                placeholder="blur"
-              />
+              <div
+                className={s.shotScroll}
+                tabIndex={0}
+                role="group"
+                aria-label={`${view.label} screenshot`}
+              >
+                <Image
+                  src={view.img}
+                  alt={view.alt}
+                  className={s.shot}
+                  sizes="(min-width: 1240px) 1200px, 100vw"
+                  placeholder="blur"
+                />
+              </div>
             </motion.div>
           </div>
           <ol className={s.annotations}>

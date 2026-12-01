@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth/context';
 import { cn } from '../../lib/utils';
+import { SugSymbol } from '../brand/sug-symbol';
 
 export interface TopHeaderProps {
   onOpenMobileDrawer?: (() => void) | undefined;
@@ -145,30 +146,9 @@ export function TopHeader({
           className="flex items-center gap-3 group outline-none"
           aria-label="Secure Upload Gateway Home"
         >
-          {/* S-Ribbon Emblem */}
+          {/* SUG symbol */}
           <div className="flex h-9 w-9 items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-            <svg
-              width="28"
-              height="28"
-              viewBox="0 0 28 28"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M20 6.5C18.6 5.1 16.4 5.1 15 6.5L8.5 13C7.1 14.4 7.1 16.6 8.5 18L9.5 19C10.9 20.4 13.1 20.4 14.5 19L21 12.5C22.4 11.1 22.4 8.9 21 7.5L20 6.5Z"
-                stroke="white"
-                strokeWidth="2.75"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M13.5 19L14.5 20C15.9 21.4 18.1 21.4 19.5 20L22.5 17"
-                stroke="white"
-                strokeWidth="2.75"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <SugSymbol size={30} />
           </div>
 
           <span className="whitespace-nowrap text-sm sm:text-base font-semibold tracking-tight text-white transition-colors group-hover:text-neutral-100">

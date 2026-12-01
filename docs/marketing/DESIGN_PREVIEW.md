@@ -125,6 +125,36 @@ Not done: Safari/Firefox, real devices, screen readers, Lighthouse on the deploy
 | Performance           | 7     | No new libraries; transforms and opacity for moving parts; several looping CSS animations and blur filters, not profiled on low-end phones or with Lighthouse |
 | Conversion            | 7     | CTAs in hero, pricing and closing; no social proof (none exists)                                                                                              |
 
+## 6a. Review after launch (1 Dec 2026)
+
+The owner asked for the new logo everywhere, a check of sign-in and sign-up, and a design review of
+the page.
+
+**Logo.** One component, `apps/dashboard/src/components/brand/sug-symbol.tsx`, now draws the symbol
+for the product page, the operator and console headers, both navigation drawers, the sign-in and
+sign-up pages and the 404 page ([16](preview/16-logo-in-app.jpg)). The old "S-ribbon" mark (four
+copies) is gone. `app/icon.svg` and `app/apple-icon.png` replace a `/favicon.ico` reference that
+pointed at a file that did not exist.
+
+**Sign-in and sign-up.** The code works: the browser suites register, sign in and sign out against
+a local stack (157/157 and 20/20). On the live site the gateway server (Azure VM) was not reachable:
+every `/api/v1` call returned 503 after about 11 s. The VM has an idle auto-stop (120 minutes without
+API traffic) and does not start by itself. The forms then showed the raw proxy text
+"fetch failed (UND_ERR_CONNECT_TIMEOUT)". They now say that the service is offline and that nothing
+was sent (`lib/api/problem-message.ts`, 7 unit tests; checked in a browser with the backend
+switched off). Starting the VM is an owner action in the Azure portal.
+
+**Design review: defects found and fixed.**
+
+| Defect                                                                                    | Where                           | Fix                                                                                        |
+| ----------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------ |
+| Hash comparison wrapped two characters per line; rule labels overlapped                   | Capability cards at 768–1099 px | Cards lay out their contents by their own width (container queries), not the viewport's    |
+| Empty band inside the lead card; holes in the grid on tablets                             | Capability grid                 | Grid reordered: 2+1, 1+2, 1+2 on desktop; full, pair, pair, full on tablets                |
+| Long stretches of empty scrolling                                                         | Seven-step story                | Step height 62 → 50 % of the viewport                                                      |
+| JSON payload ran past the code panel                                                      | cURL sample                     | Payload wrapped over two lines (still valid when pasted)                                   |
+| Dashboard screenshots unreadable on phones                                                | Product section                 | Screenshot keeps a readable size and scrolls sideways on phones                            |
+| Screenshots showed the old logo; one listed a test file named like an SQL injection first | Product section                 | Re-captured with the new logo; file explorer shows the archive and document attack samples |
+
 ## 7. Known limitations
 
 - The hero scene uses CSS container-query units and `color-mix()`; these need a browser from about

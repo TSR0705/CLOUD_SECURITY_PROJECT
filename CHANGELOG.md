@@ -64,6 +64,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Sign-in and sign-up showed the proxy's raw text ("fetch failed (UND_ERR_CONNECT_TIMEOUT)") when the
+  gateway server was down. They now say that the service is offline and that nothing was sent or
+  saved; a failed network request gets its own message. Gateway messages (wrong password, validation,
+  rate limit) are unchanged.
+- Product page: capability cards broke at tablet widths (hash wrapped two characters per line, rule
+  labels overlapped); empty band in the lead card; cURL payload overflowed its panel; dashboard
+  screenshots unreadable on phones; long empty stretches in the seven-step story.
+- The page metadata pointed at `/favicon.ico`, which did not exist (404 on every page load).
 - Dashboard on phones and tablets (details in `docs/ui-ux/UI_AUDIT_REPORT.md`):
   - The operator dashboard's menu button did nothing: the drawer closed itself in the same render it
     opened. Both shells now share an accessible navigation drawer (focus handling, Escape, backdrop,
@@ -109,6 +117,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **One logo everywhere.** The brand-kit symbol (`components/brand/sug-symbol.tsx`) replaces the old
+  mark in the operator and console headers, navigation drawers, sign-in and sign-up pages and the
+  404 page, and is the browser and home-screen icon (`app/icon.svg`, `app/apple-icon.png`).
 - **Public product page (`/welcome`) redesigned** to the brand kit (`docs/marketing/`): an animated
   hero in which files pass through the SUG gate and end PROMOTED, BLOCKED or IN_REVIEW as the real
   pipeline would; a seven-step scroll story; capability cards; a labelled browser simulation of four
