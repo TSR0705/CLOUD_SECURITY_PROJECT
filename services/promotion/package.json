@@ -14,7 +14,7 @@
     "@sug/crypto": "workspace:*",
     "@sug/storage": "workspace:*",
     "@sug/decision-engine": "workspace:*",
-    "pg": "8.23.0"
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@types/node": "24.13.6",

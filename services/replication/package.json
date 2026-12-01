@@ -10,15 +10,15 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "3.1138.0",
-    "@aws-sdk/credential-provider-ini": "3.973.17",
-    "@aws-sdk/credential-provider-node": "3.972.84",
-    "@aws-sdk/types": "3.974.6",
+    "@aws-sdk/client-s3": "3.1179.0",
+    "@aws-sdk/credential-provider-ini": "3.973.32",
+    "@aws-sdk/credential-provider-node": "3.972.99",
+    "@aws-sdk/types": "3.975.1",
     "@google-cloud/storage": "8.2.0",
     "@sug/shared": "workspace:*",
     "@sug/storage": "workspace:*",
     "google-auth-library": "9.15.1",
-    "pg": "8.23.0"
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@types/node": "24.13.6",

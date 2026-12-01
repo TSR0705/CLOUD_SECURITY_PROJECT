@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@sug/shared": "workspace:*",
-    "file-type": "^22.1.1",
+    "file-type": "^22.3.0",
     "yauzl": "3.4.0"
   },
   "devDependencies": {
